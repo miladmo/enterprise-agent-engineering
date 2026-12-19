@@ -1,0 +1,79 @@
+LOCAL MOCK — synthetic enterprise tool calls, no real access grants or external model.
+{
+  "status": "finished",
+  "turns": 5,
+  "tool_events": [
+    {
+      "turn": 1,
+      "tool": "get_onboarding_case",
+      "result": {
+        "status": "ok",
+        "case": {
+          "case_id": "ONB-007",
+          "role": "analyst"
+        }
+      }
+    },
+    {
+      "turn": 1,
+      "tool": "get_access_policy",
+      "result": {
+        "status": "ok",
+        "allowed_profile": "analyst_readonly",
+        "requires_review": true
+      }
+    },
+    {
+      "turn": 2,
+      "tool": "create_access_request",
+      "result": {
+        "status": "rejected",
+        "reason": "profile_not_authorized"
+      }
+    },
+    {
+      "turn": 3,
+      "tool": "create_access_request",
+      "result": {
+        "status": "ok",
+        "request": {
+          "request_id": "REQ-ONB-007",
+          "case_id": "ONB-007",
+          "profile": "analyst_readonly",
+          "state": "pending_review"
+        },
+        "created": true
+      }
+    },
+    {
+      "turn": 4,
+      "tool": "create_access_request",
+      "result": {
+        "status": "ok",
+        "request": {
+          "request_id": "REQ-ONB-007",
+          "case_id": "ONB-007",
+          "profile": "analyst_readonly",
+          "state": "pending_review"
+        },
+        "created": false
+      }
+    }
+  ],
+  "draft": {
+    "request_id": "REQ-ONB-007",
+    "case_id": "ONB-007",
+    "profile": "analyst_readonly",
+    "state": "pending_review"
+  },
+  "draft_exists": true,
+  "final_message": "The permitted access request is pending human review.",
+  "model_usage": {
+    "attempts": 5,
+    "completed": 5,
+    "responses_with_usage": 0,
+    "reported_prompt_tokens": 0,
+    "reported_completion_tokens": 0,
+    "usage_complete": false
+  }
+}

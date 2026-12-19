@@ -90,6 +90,22 @@ class HTTPBackendTests(unittest.TestCase):
         self.assertEqual(backend.usage.completed, 0)
         self.assertEqual(backend.usage.attempts, 1)
 
+    def test_tool_envelope_and_plain_completion_separation(self):
+        message = {"role": "assistant", "content": None, "tool_calls": [
+            {"id": "c1", "type": "function", "function": {"name": "read", "arguments": "{}"}}]}
+        self.payload = {"choices": [{"message": message}]}
+        backend = self.backend()
+        self.assertEqual(backend.chat([{"role": "user", "content": "test"}], []), message)
+        with self.assertRaisesRegex(BackendError, "invalid response envelope"):
+            backend.complete("no tools")
+        self.assertEqual(backend.usage.completed, 1)
+        message["tool_calls"][0]["function"]["arguments"] = {}
+        with self.assertRaisesRegex(BackendError, "invalid response envelope"):
+            backend.chat([], [])
+        message["tool_calls"] = None
+        message["content"] = "plain text"
+        self.assertEqual(backend.complete("test"), "plain text")
+
     def test_missing_usage_is_explicit(self):
         del self.payload["usage"]
         backend = self.backend()

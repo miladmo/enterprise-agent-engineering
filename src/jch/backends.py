@@ -93,14 +93,20 @@ class OpenAICompatibleBackend:
             self.usage.completion_tokens += completion
 
     def complete(self, prompt: str) -> str:
+        return self.chat([{"role": "user", "content": prompt}])["content"]
+
+    def chat(self, messages: list[dict], tools: list[dict] | None = None) -> dict:
+        """Return a validated assistant message; tool dispatch belongs to the caller."""
         if self.usage.attempts >= self.max_calls:
             raise BackendError("Model call budget exhausted; episode stopped.")
         key = os.environ.get(self.api_key_env)
         if not key:
             raise BackendError("Set the configured API key environment variable before running.")
-        body = json.dumps({"model": self.model, "temperature": self.temperature,
-                           "max_tokens": self.max_tokens,
-                           "messages": [{"role": "user", "content": prompt}]}).encode()
+        payload = {"model": self.model, "temperature": self.temperature,
+                   "max_tokens": self.max_tokens, "messages": messages}
+        if tools is not None:
+            payload["tools"] = tools
+        body = json.dumps(payload).encode()
         request = urllib.request.Request(self.url, data=body, method="POST", headers={
             "Content-Type": "application/json", "Authorization": f"Bearer {key}"})
         # Count attempts, not only successful responses: a timeout can still be billed.
@@ -123,13 +129,34 @@ class OpenAICompatibleBackend:
             if not isinstance(data, dict):
                 raise TypeError
             self._record_usage(data)
-            content = data["choices"][0]["message"]["content"]
-            if not isinstance(content, str):
+            message = data["choices"][0]["message"]
+            if not isinstance(message, dict):
                 raise TypeError
+            content = message.get("content")
+            calls = message.get("tool_calls")
+            if calls is None:
+                calls = []
+            if not isinstance(calls, list) or (calls and tools is None):
+                raise TypeError
+            if content is not None and not isinstance(content, str):
+                raise TypeError
+            if not calls and not isinstance(content, str):
+                raise TypeError
+            normalized = {"role": "assistant", "content": content}
+            if calls:
+                normalized["tool_calls"] = []
+                for call in calls:
+                    function = call["function"]
+                    call_id, name, arguments = call["id"], function["name"], function["arguments"]
+                    if (call["type"] != "function" or not isinstance(call_id, str) or not call_id
+                            or not isinstance(name, str) or not name or not isinstance(arguments, str)):
+                        raise TypeError
+                    normalized["tool_calls"].append({"id": call_id, "type": "function",
+                                                      "function": {"name": name, "arguments": arguments}})
         except (ValueError, KeyError, TypeError, IndexError):
             raise BackendError("Model endpoint returned an invalid response envelope.") from None
         self.usage.completed += 1
-        return content
+        return normalized
 
 
 class ReplayBackend:
