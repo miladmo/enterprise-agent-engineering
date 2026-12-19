@@ -30,3 +30,29 @@ jobs:
           eae eval --suite evals/onboarding_v1.json --out /tmp/agent-eval
           diff evals/reference/report.json /tmp/agent-eval/report.json
           diff evals/reference/report.md /tmp/agent-eval/report.md
+  dashboard:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install package and browser test dependencies
+        run: |
+          python -m pip install -e . playwright
+          python -m playwright install --with-deps chromium
+      - name: Interactive browser smoke
+        run: python tests/browser_smoke.py
+  container:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build demo container
+        run: docker build -t eae-demo .
+      - name: Run loopback-only container smoke
+        run: |
+          docker run -d --name eae-ci -p 127.0.0.1:8080:8080 -e EAE_OPERATOR_TOKEN=ci-synthetic-operator-token-123456 eae-demo
+          trap 'docker rm -f eae-ci >/dev/null 2>&1 || true' EXIT
+          curl --retry 10 --retry-connrefused --retry-delay 1 --fail http://127.0.0.1:8080/healthz
+          curl --fail -H 'Authorization: Bearer ci-synthetic-operator-token-123456' http://127.0.0.1:8080/api/state
+          curl --fail -H 'Content-Type: application/json' -H 'Authorization: Bearer ci-synthetic-operator-token-123456' --data '{}' http://127.0.0.1:8080/api/run
