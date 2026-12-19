@@ -1,2 +1,75 @@
-# enterprise-agent-engineering
-Hands-on engineering portfolio for reliable human-centered enterprise AI agents, tool integration, evaluation and deployment.
+# Enterprise Agent Engineering
+
+[![Tests](https://github.com/miladmo/enterprise-agent-engineering/actions/workflows/ci.yml/badge.svg)](https://github.com/miladmo/enterprise-agent-engineering/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+
+A hands-on engineering portfolio for building reliable, observable and
+human-centered enterprise AI agents, from local prototypes to deployed systems.
+
+**Current status:** sequential, synthetic prototype. No live model or enterprise
+system has been validated. All current demos run offline.
+
+## Engineering milestones
+
+| Milestone | Outcome | Status |
+|---|---|---|
+| 1 — Observability | Versioned decision traces, provenance and human escalation | Implemented |
+| 2 — LLM integration | Bounded HTTP adapter, safe failure handling, usage counters and mock integration | Offline verified |
+| 3 — Tool calling | Typed, allowlisted enterprise tools and controlled execution | Planned |
+| 4 — Human-in-the-loop | Real approval and escalation workflow | Planned |
+| 5 — Automated evaluation | Task quality, failures, latency and resource usage | Planned |
+| 6 — Deployment | Service boundary, persistence, access control and monitoring | Planned |
+
+## Architecture
+
+```mermaid
+flowchart LR
+    W[Synthetic workflow] --> R[Agent runner]
+    R <--> C[Context ledger or messages]
+    R --> A[Agent]
+    A --> B[Scripted or bounded HTTP backend]
+    R --> P[Escalation policy]
+    P --> H[Simulated human]
+    H --> C
+    R --> T[Decision trace and metrics]
+```
+
+## Run locally
+
+Python 3.11+; runtime uses only the standard library.
+
+```bash
+git clone https://github.com/miladmo/enterprise-agent-engineering.git
+cd enterprise-agent-engineering
+python -m pip install -e .
+eae trace --seed 7 --policy voi
+python examples/mock_llm_demo.py
+python -m unittest discover -s tests
+```
+
+The existing `jch` CLI and Python module remain available for compatibility.
+
+## Demonstrations
+
+- [Decision trace](docs/TRACE_DEMO.md): same synthetic employee-onboarding case,
+  comparing lossy messages and a context ledger. Both succeed in this example;
+  the ledger requires five questions instead of nine, with no repeated questions.
+  These are scripted illustrative outcomes, not empirical LLM results.
+- [HTTP mock output](docs/MOCK_LLM_DEMO.txt): exercises the model integration
+  without sending an external request. Answers and token counts are fabricated
+  by the mock. See [integration contract](docs/LLM_INTEGRATION.md) for call limits,
+  error handling and a deliberately authorized live-run path.
+- [Architecture and design notes](docs/DESIGN.md).
+
+## Scope and provenance
+
+This independent engineering project builds on the MIT-licensed implementation
+in [joint-context-harness](https://github.com/miladmo/joint-context-harness)
+at commit `7fbcafc5b74ee6a57b375f2a21e342ab887b38f8`.
+The original research protocols, citation metadata and stored study results
+are not duplicated here. The engineering work is tracked independently.
+AI-assisted implementation is tested and its design decisions and limitations
+are documented; it is not represented as a production-ready system.
+
+No real company data, API keys or customer records are included.
+Licensed under [MIT](LICENSE).

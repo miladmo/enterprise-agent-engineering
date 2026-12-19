@@ -1,0 +1,129 @@
+import io
+import json
+import os
+import unittest
+from contextlib import redirect_stderr, redirect_stdout
+from http.server import BaseHTTPRequestHandler, HTTPServer
+from threading import Thread
+from unittest.mock import patch
+
+from jch.backends import BackendError, OpenAICompatibleBackend
+from jch.cli import main
+
+
+class HTTPBackendTests(unittest.TestCase):
+    def setUp(self):
+        self.requests = []
+        self.status = 200
+        self.payload = {"choices": [{"message": {"content": '{"value":"A","confidence":0.5}'}}],
+                        "usage": {"prompt_tokens": 12, "completion_tokens": 4}}
+        test = self
+
+        class Handler(BaseHTTPRequestHandler):
+            def do_POST(self):
+                raw = self.rfile.read(int(self.headers["Content-Length"]))
+                test.requests.append((self.path, self.headers["Authorization"], json.loads(raw)))
+                payload = json.dumps(test.payload).encode()
+                self.send_response(test.status)
+                if test.status == 307:
+                    self.send_header("Location", "/unexpected")
+                self.send_header("Content-Length", str(len(payload)))
+                self.end_headers()
+                self.wfile.write(payload)
+
+            def log_message(self, *_):
+                pass
+
+        self.server = HTTPServer(("127.0.0.1", 0), Handler)
+        self.thread = Thread(target=self.server.serve_forever)
+        self.thread.start()
+        self.addCleanup(self.server.server_close)
+        self.addCleanup(self.thread.join)
+        self.addCleanup(self.server.shutdown)
+        self.env = patch.dict(os.environ, {"TEST_KEY": "test-key-not-real"})
+        self.env.start()
+        self.addCleanup(self.env.stop)
+        self.url = f"http://127.0.0.1:{self.server.server_port}/v1"
+
+    def backend(self, **kw):
+        return OpenAICompatibleBackend(self.url, "mock-model", "TEST_KEY", **kw)
+
+    def test_wire_protocol_usage_and_budget(self):
+        backend = self.backend(max_calls=1, max_tokens=50)
+        self.assertIn('"value":"A"', backend.complete("synthetic prompt"))
+        path, auth, body = self.requests[0]
+        self.assertEqual(path, "/v1/chat/completions")
+        self.assertEqual(auth, "Bearer test-key-not-real")
+        self.assertEqual(body["model"], "mock-model")
+        self.assertEqual(body["max_tokens"], 50)
+        self.assertEqual(body["messages"], [{"role": "user", "content": "synthetic prompt"}])
+        with self.assertRaisesRegex(BackendError, "budget"):
+            backend.complete("never sent")
+        self.assertEqual(len(self.requests), 1)
+        self.assertEqual(backend.usage.summary(), {
+            "attempts": 1, "completed": 1, "responses_with_usage": 1,
+            "reported_prompt_tokens": 12, "reported_completion_tokens": 4, "usage_complete": True,
+        })
+
+    def test_provider_errors_not_retried_or_leaked(self):
+        self.status = 429
+        self.payload = {"error": "secret provider message"}
+        backend = self.backend(max_calls=1)
+        with self.assertRaisesRegex(BackendError, "HTTP 429") as error:
+            backend.complete("synthetic prompt")
+        self.assertNotIn("secret", str(error.exception))
+        self.assertEqual(len(self.requests), 1)
+        self.assertEqual(backend.usage.attempts, 1)
+        self.assertFalse(backend.usage.summary()["usage_complete"])
+
+    def test_redirect_is_not_followed(self):
+        self.status = 307
+        with self.assertRaisesRegex(BackendError, "HTTP 307"):
+            self.backend().complete("synthetic prompt")
+        self.assertEqual(len(self.requests), 1)
+
+    def test_bad_envelope_is_not_a_valid_agent_response(self):
+        self.payload = {"choices": []}
+        backend = self.backend()
+        with self.assertRaisesRegex(BackendError, "invalid response envelope"):
+            backend.complete("synthetic prompt")
+        self.assertEqual(backend.usage.completed, 0)
+        self.assertEqual(backend.usage.attempts, 1)
+
+    def test_missing_usage_is_explicit(self):
+        del self.payload["usage"]
+        backend = self.backend()
+        backend.complete("synthetic prompt")
+        self.assertEqual(backend.usage.completed, 1)
+        self.assertFalse(backend.usage.summary()["usage_complete"])
+
+    def test_cli_aborts_without_partial_success_claim(self):
+        out, err = io.StringIO(), io.StringIO()
+        with redirect_stdout(out), redirect_stderr(err):
+            code = main(["llm-episode", "--base-url", self.url, "--model", "mock-model",
+                         "--api-key-env", "TEST_KEY", "--seed", "7", "--max-calls", "1"])
+        self.assertEqual(code, 1)
+        self.assertEqual(out.getvalue(), "")
+        self.assertIn("Episode aborted", err.getvalue())
+        self.assertEqual(len(self.requests), 1)
+        self.assertNotIn("test-key-not-real", err.getvalue())
+
+
+class BackendConfigTests(unittest.TestCase):
+    def test_rejects_plaintext_remote_and_urls_with_credentials(self):
+        for url in ("http://example.org/v1", "https://u:pw@example.org/v1",
+                    "https://example.org/v1?key=x", "https://example.org/v1#x"):
+            with self.assertRaises(BackendError):
+                OpenAICompatibleBackend(url, "model")
+
+    def test_invalid_budget_or_missing_key_fails_before_network(self):
+        with self.assertRaises(BackendError):
+            OpenAICompatibleBackend("https://example.org/v1", "model", max_calls=0)
+        backend = OpenAICompatibleBackend("https://example.org/v1", "model", api_key_env="MISSING_TEST_KEY")
+        with patch.dict(os.environ, {}, clear=True), self.assertRaises(BackendError):
+            backend.complete("not sent")
+        self.assertEqual(backend.usage.attempts, 0)
+
+
+if __name__ == "__main__":
+    unittest.main()

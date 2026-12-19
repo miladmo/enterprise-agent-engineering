@@ -1,0 +1,8 @@
+LOCAL MOCK — synthetic responses and usage, no real model or API charges.
+{"condition": "ledger/voi/model-reported", "success": 1, "steps_correct": 5, "questions": 7, "duplicate_questions": 0, "context_losses": 0, "utility": 8.0, "parse_errors": 0}
+  step 1 (planner, impact 5): correct
+  step 2 (researcher, impact 3): correct
+  step 3 (executor, impact 1): correct
+  step 4 (reviewer, impact 2): correct
+  step 5 (planner, impact 1): correct
+{"model_usage": {"attempts": 7, "completed": 7, "responses_with_usage": 7, "reported_prompt_tokens": 70, "reported_completion_tokens": 35, "usage_complete": true}}

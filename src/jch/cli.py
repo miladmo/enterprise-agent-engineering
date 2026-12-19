@@ -1,0 +1,119 @@
+"""Command line interface.
+
+    eae run path/to/experiment.toml --out results/local
+    eae check path/to/experiment.toml results/local   # rerun and compare
+    eae demo                                                     # one episode, step by step
+    eae llm-episode --base-url URL --model NAME [--seed 1]       # one episode with LLM agents
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import sys
+import tempfile
+from pathlib import Path
+
+from .experiment import load_experiment, run_experiment
+from .runner import Condition, run_episode
+from .world import generate_scenario
+
+
+def _print_episode(record: dict) -> None:
+    keys = ("condition", "success", "steps_correct", "questions", "duplicate_questions", "context_losses",
+            "utility", "parse_errors")
+    print(json.dumps({k: record[k] for k in keys}))
+    for step in record["steps"]:
+        print(f"  step {step['step'] + 1} ({step['role']}, impact {step['impact']}): "
+              f"{'correct' if step['correct'] else 'wrong'}")
+
+
+def main(argv: list[str] | None = None) -> int:
+    ap = argparse.ArgumentParser(prog="eae", description=__doc__,
+                                 formatter_class=argparse.RawDescriptionHelpFormatter)
+    sub = ap.add_subparsers(dest="cmd", required=True)
+    pr = sub.add_parser("run", help="run an experiment file")
+    pr.add_argument("experiment")
+    pr.add_argument("--out", required=True)
+    pc = sub.add_parser("check", help="rerun an experiment and compare with stored results")
+    pc.add_argument("experiment")
+    pc.add_argument("results")
+    pd = sub.add_parser("demo", help="run one scripted episode per condition")
+    pd.add_argument("--seed", type=int, default=7)
+    pt = sub.add_parser("trace", help="compare two scripted context mechanisms with decision traces")
+    pt.add_argument("--seed", type=int, default=7)
+    pt.add_argument("--policy", choices=("never", "always", "threshold", "voi"), default="voi")
+    pt.add_argument("--format", choices=("markdown", "json"), default="markdown")
+    pl = sub.add_parser("llm-episode", help="run one episode with LLM agents (API key from env)")
+    pl.add_argument("--base-url", required=True)
+    pl.add_argument("--model", required=True)
+    pl.add_argument("--api-key-env", default="JCH_API_KEY")
+    pl.add_argument("--max-calls", type=int, default=20, help="maximum model request attempts per episode")
+    pl.add_argument("--max-tokens", type=int, default=64, help="requested output token ceiling per call")
+    pl.add_argument("--timeout", type=float, default=60, help="socket timeout in seconds")
+    pl.add_argument("--seed", type=int, default=7)
+    pl.add_argument("--context", choices=("ledger", "message"), default="ledger")
+    pl.add_argument("--policy", choices=("never", "always", "threshold", "voi"), default="voi")
+    args = ap.parse_args(argv)
+
+    if args.cmd == "run":
+        result = run_experiment(load_experiment(args.experiment), args.out)
+        print(f"{len(result['conditions'])} conditions x {result['episodes']} episodes -> {args.out}")
+        return 0
+    if args.cmd == "check":
+        stored = json.loads((Path(args.results) / "summary.json").read_text())
+        with tempfile.TemporaryDirectory() as tmp:
+            run_experiment(load_experiment(args.experiment), tmp)
+            fresh = json.loads((Path(tmp) / "summary.json").read_text())
+        stored.pop("jch_version", None)
+        fresh.pop("jch_version", None)
+        if stored != fresh:
+            print("Results differ from the stored summary.", file=sys.stderr)
+            return 1
+        print("Stored results reproduced exactly.")
+        return 0
+    if args.cmd == "demo":
+        scenario = generate_scenario(args.seed)
+        print(f"Scenario {scenario.scenario_id}: {len(scenario.steps)} steps")
+        for context in ("message", "ledger"):
+            for policy in ("never", "threshold", "voi"):
+                _print_episode(run_episode(scenario, Condition(context=context, policy=policy), args.seed))
+        return 0
+    if args.cmd == "trace":
+        from .trace import render_report
+
+        scenario = generate_scenario(args.seed)
+        records = [run_episode(scenario, Condition(context=context, policy=args.policy),
+                               args.seed, trace=True) for context in ("message", "ledger")]
+        if args.format == "json":
+            print(json.dumps(records, indent=2))
+        else:
+            print(render_report(records), end="")
+        return 0
+    if args.cmd == "llm-episode":
+        from .agents import LLMAgent
+        from .backends import BackendError, OpenAICompatibleBackend
+
+        backend = None
+        try:
+            backend = OpenAICompatibleBackend(args.base_url, args.model, args.api_key_env,
+                                              max_tokens=args.max_tokens, timeout=args.timeout,
+                                              max_calls=args.max_calls)
+            scenario = generate_scenario(args.seed)
+            record = run_episode(scenario, Condition(context=args.context, policy=args.policy), args.seed,
+                                 agent_factory=lambda role: LLMAgent(role, backend, role))
+        except BackendError as error:
+            print(f"Episode aborted: {error}", file=sys.stderr)
+            if backend is not None:
+                print(json.dumps({"model_usage": backend.usage.summary()}), file=sys.stderr)
+            return 1
+        # No calibration claim: the confidence is model-reported.
+        record["condition"] = f"{args.context}/{args.policy}/model-reported"
+        _print_episode(record)
+        print(json.dumps({"model_usage": backend.usage.summary()}))
+        return 0
+    return 2
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

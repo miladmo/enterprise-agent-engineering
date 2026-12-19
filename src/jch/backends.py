@@ -1,0 +1,144 @@
+"""Language model backends for `LLMAgent`.
+
+The HTTP backend uses the OpenAI-compatible chat completions protocol.
+A shared instance enforces an attempt budget across all roles in an episode.
+The replay backend is deterministic and is used in offline tests.
+"""
+
+from __future__ import annotations
+
+import http.client
+import json
+import math
+import os
+import urllib.error
+import urllib.parse
+import urllib.request
+from dataclasses import dataclass
+
+
+class BackendError(RuntimeError):
+    """A safe-to-display configuration, budget, transport or response error."""
+
+
+class _NoRedirect(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        # Do not forward credentials or prompts to an unexpected destination.
+        return None
+
+
+@dataclass
+class Usage:
+    attempts: int = 0
+    completed: int = 0
+    measured: int = 0
+    prompt_tokens: int = 0
+    completion_tokens: int = 0
+
+    def summary(self) -> dict:
+        return {
+            "attempts": self.attempts,
+            "completed": self.completed,
+            "responses_with_usage": self.measured,
+            "reported_prompt_tokens": self.prompt_tokens,
+            "reported_completion_tokens": self.completion_tokens,
+            "usage_complete": self.attempts == self.measured,
+        }
+
+
+class OpenAICompatibleBackend:
+    """Sequential HTTP backend; no automatic retries or provider redirects."""
+
+    def __init__(self, base_url: str, model: str, api_key_env: str = "JCH_API_KEY",
+                 temperature: float = 0.0, max_tokens: int = 64, timeout: float = 60.0,
+                 max_calls: int = 20) -> None:
+        try:
+            url = urllib.parse.urlsplit(base_url)
+            # Accessing port validates malformed ports.
+            _ = url.port
+            host = url.hostname
+        except ValueError:
+            raise BackendError("Invalid endpoint URL.") from None
+        if (not host or url.username is not None or url.password is not None
+                or url.query or url.fragment):
+            raise BackendError("Endpoint must not contain credentials, query or fragment.")
+        if url.scheme != "https" and not (url.scheme == "http" and host in ("127.0.0.1", "::1")):
+            raise BackendError("Use HTTPS; HTTP is allowed only on numeric loopback addresses.")
+        if (type(max_calls) is not int or max_calls < 1 or type(max_tokens) is not int
+                or max_tokens < 1 or not math.isfinite(timeout) or timeout <= 0):
+            raise BackendError("Call limit, output token limit and timeout must be positive.")
+        if not model.strip():
+            raise BackendError("A model name is required.")
+        self.url = base_url.rstrip("/") + "/chat/completions"
+        self.model = model
+        self.api_key_env = api_key_env
+        self.temperature = temperature
+        self.max_tokens = max_tokens
+        self.timeout = timeout
+        self.max_calls = max_calls
+        self.usage = Usage()
+        handlers = [_NoRedirect()]
+        if host in ("127.0.0.1", "::1"):
+            handlers.append(urllib.request.ProxyHandler({}))
+        self._opener = urllib.request.build_opener(*handlers)
+
+    def _record_usage(self, data: dict) -> None:
+        usage = data.get("usage")
+        if not isinstance(usage, dict):
+            return
+        prompt, completion = usage.get("prompt_tokens"), usage.get("completion_tokens")
+        if all(type(n) is int and n >= 0 for n in (prompt, completion)):
+            self.usage.measured += 1
+            self.usage.prompt_tokens += prompt
+            self.usage.completion_tokens += completion
+
+    def complete(self, prompt: str) -> str:
+        if self.usage.attempts >= self.max_calls:
+            raise BackendError("Model call budget exhausted; episode stopped.")
+        key = os.environ.get(self.api_key_env)
+        if not key:
+            raise BackendError("Set the configured API key environment variable before running.")
+        body = json.dumps({"model": self.model, "temperature": self.temperature,
+                           "max_tokens": self.max_tokens,
+                           "messages": [{"role": "user", "content": prompt}]}).encode()
+        request = urllib.request.Request(self.url, data=body, method="POST", headers={
+            "Content-Type": "application/json", "Authorization": f"Bearer {key}"})
+        # Count attempts, not only successful responses: a timeout can still be billed.
+        self.usage.attempts += 1
+        limit = 1024 * 1024
+        try:
+            with self._opener.open(request, timeout=self.timeout) as response:
+                raw = response.read(limit + 1)
+        except urllib.error.HTTPError as error:
+            status = error.code
+            error.close()
+            raise BackendError(f"Model endpoint returned HTTP {status}; no automatic retry.") from None
+        except (OSError, ValueError, http.client.HTTPException):
+            raise BackendError("Model transport failed; no automatic retry.") from None
+
+        if len(raw) > limit:
+            raise BackendError("Model response exceeded size limit.")
+        try:
+            data = json.loads(raw)
+            if not isinstance(data, dict):
+                raise TypeError
+            self._record_usage(data)
+            content = data["choices"][0]["message"]["content"]
+            if not isinstance(content, str):
+                raise TypeError
+        except (ValueError, KeyError, TypeError, IndexError):
+            raise BackendError("Model endpoint returned an invalid response envelope.") from None
+        self.usage.completed += 1
+        return content
+
+
+class ReplayBackend:
+    def __init__(self, answers):
+        self.answers = list(answers)
+        if not self.answers:
+            raise ValueError("Replay requires at least one answer.")
+        self.prompts: list[str] = []
+
+    def complete(self, prompt: str) -> str:
+        self.prompts.append(prompt)
+        return self.answers[(len(self.prompts) - 1) % len(self.answers)]
