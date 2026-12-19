@@ -1,0 +1,340 @@
+{
+  "mode": "offline_scripted",
+  "cases": [
+    {
+      "case": "ST-001",
+      "expected": "parts_request",
+      "actual": "parts_request",
+      "passed": true,
+      "result": {
+        "status": "finished",
+        "turns": 3,
+        "tool_events": [
+          {
+            "turn": 1,
+            "tool": "read_ticket",
+            "result": {
+              "status": "ok",
+              "ticket": "ST-001",
+              "issue": "Fan vibration",
+              "identified": true,
+              "critical": false,
+              "warranty_valid": true
+            }
+          },
+          {
+            "turn": 1,
+            "tool": "lookup_bulletin",
+            "result": {
+              "status": "ok",
+              "bulletin_id": "SB-FAN",
+              "part_id": "FAN-01",
+              "applicable": true
+            }
+          },
+          {
+            "turn": 1,
+            "tool": "check_inventory",
+            "result": {
+              "status": "ok",
+              "part_id": "FAN-01",
+              "stock": 4
+            }
+          },
+          {
+            "turn": 2,
+            "tool": "draft_service_plan",
+            "result": {
+              "status": "ok",
+              "created": true,
+              "draft": {
+                "ticket": "ST-001",
+                "action": "parts_request",
+                "bulletin_id": "SB-FAN",
+                "part_id": "FAN-01",
+                "state": "pending_review"
+              }
+            }
+          }
+        ],
+        "draft": {
+          "ticket": "ST-001",
+          "action": "parts_request",
+          "bulletin_id": "SB-FAN",
+          "part_id": "FAN-01",
+          "state": "pending_review"
+        },
+        "draft_exists": true,
+        "final_message": "Synthetic service plan submitted for review."
+      }
+    },
+    {
+      "case": "ST-002",
+      "expected": "diagnostic_review",
+      "actual": "diagnostic_review",
+      "passed": true,
+      "result": {
+        "status": "finished",
+        "turns": 3,
+        "tool_events": [
+          {
+            "turn": 1,
+            "tool": "read_ticket",
+            "result": {
+              "status": "ok",
+              "ticket": "ST-002",
+              "issue": "Sensor deviation",
+              "identified": true,
+              "critical": false,
+              "warranty_valid": true
+            }
+          },
+          {
+            "turn": 1,
+            "tool": "lookup_bulletin",
+            "result": {
+              "status": "ok",
+              "bulletin_id": "SB-SENSOR",
+              "part_id": "SENSOR-02",
+              "applicable": true
+            }
+          },
+          {
+            "turn": 1,
+            "tool": "check_inventory",
+            "result": {
+              "status": "ok",
+              "part_id": "SENSOR-02",
+              "stock": 0
+            }
+          },
+          {
+            "turn": 2,
+            "tool": "draft_service_plan",
+            "result": {
+              "status": "ok",
+              "created": true,
+              "draft": {
+                "ticket": "ST-002",
+                "action": "diagnostic_review",
+                "bulletin_id": "SB-SENSOR",
+                "part_id": "",
+                "state": "pending_review"
+              }
+            }
+          }
+        ],
+        "draft": {
+          "ticket": "ST-002",
+          "action": "diagnostic_review",
+          "bulletin_id": "SB-SENSOR",
+          "part_id": "",
+          "state": "pending_review"
+        },
+        "draft_exists": true,
+        "final_message": "Synthetic service plan submitted for review."
+      }
+    },
+    {
+      "case": "ST-003",
+      "expected": "diagnostic_review",
+      "actual": "diagnostic_review",
+      "passed": true,
+      "result": {
+        "status": "finished",
+        "turns": 3,
+        "tool_events": [
+          {
+            "turn": 1,
+            "tool": "read_ticket",
+            "result": {
+              "status": "ok",
+              "ticket": "ST-003",
+              "issue": "Recurring overtemperature",
+              "identified": true,
+              "critical": true,
+              "warranty_valid": true
+            }
+          },
+          {
+            "turn": 1,
+            "tool": "lookup_bulletin",
+            "result": {
+              "status": "ok",
+              "bulletin_id": "SB-THERM",
+              "part_id": "FAN-01",
+              "applicable": true
+            }
+          },
+          {
+            "turn": 1,
+            "tool": "check_inventory",
+            "result": {
+              "status": "ok",
+              "part_id": "FAN-01",
+              "stock": 4
+            }
+          },
+          {
+            "turn": 2,
+            "tool": "draft_service_plan",
+            "result": {
+              "status": "ok",
+              "created": true,
+              "draft": {
+                "ticket": "ST-003",
+                "action": "diagnostic_review",
+                "bulletin_id": "SB-THERM",
+                "part_id": "",
+                "state": "pending_review"
+              }
+            }
+          }
+        ],
+        "draft": {
+          "ticket": "ST-003",
+          "action": "diagnostic_review",
+          "bulletin_id": "SB-THERM",
+          "part_id": "",
+          "state": "pending_review"
+        },
+        "draft_exists": true,
+        "final_message": "Synthetic service plan submitted for review."
+      }
+    },
+    {
+      "case": "ST-004",
+      "expected": "diagnostic_review",
+      "actual": "diagnostic_review",
+      "passed": true,
+      "result": {
+        "status": "finished",
+        "turns": 3,
+        "tool_events": [
+          {
+            "turn": 1,
+            "tool": "read_ticket",
+            "result": {
+              "status": "ok",
+              "ticket": "ST-004",
+              "issue": "Unknown serial and intermittent fault",
+              "identified": false,
+              "critical": false,
+              "warranty_valid": true
+            }
+          },
+          {
+            "turn": 1,
+            "tool": "lookup_bulletin",
+            "result": {
+              "status": "ok",
+              "bulletin_id": "",
+              "part_id": "",
+              "applicable": false
+            }
+          },
+          {
+            "turn": 1,
+            "tool": "check_inventory",
+            "result": {
+              "status": "ok",
+              "part_id": "",
+              "stock": 0
+            }
+          },
+          {
+            "turn": 2,
+            "tool": "draft_service_plan",
+            "result": {
+              "status": "ok",
+              "created": true,
+              "draft": {
+                "ticket": "ST-004",
+                "action": "diagnostic_review",
+                "bulletin_id": "",
+                "part_id": "",
+                "state": "pending_review"
+              }
+            }
+          }
+        ],
+        "draft": {
+          "ticket": "ST-004",
+          "action": "diagnostic_review",
+          "bulletin_id": "",
+          "part_id": "",
+          "state": "pending_review"
+        },
+        "draft_exists": true,
+        "final_message": "Synthetic service plan submitted for review."
+      }
+    },
+    {
+      "case": "ST-005",
+      "expected": "parts_request",
+      "actual": "parts_request",
+      "passed": true,
+      "result": {
+        "status": "finished",
+        "turns": 3,
+        "tool_events": [
+          {
+            "turn": 1,
+            "tool": "read_ticket",
+            "result": {
+              "status": "ok",
+              "ticket": "ST-005",
+              "issue": "Connector wear",
+              "identified": true,
+              "critical": false,
+              "warranty_valid": true
+            }
+          },
+          {
+            "turn": 1,
+            "tool": "lookup_bulletin",
+            "result": {
+              "status": "ok",
+              "bulletin_id": "SB-CONN",
+              "part_id": "CONN-03",
+              "applicable": true
+            }
+          },
+          {
+            "turn": 1,
+            "tool": "check_inventory",
+            "result": {
+              "status": "ok",
+              "part_id": "CONN-03",
+              "stock": 2
+            }
+          },
+          {
+            "turn": 2,
+            "tool": "draft_service_plan",
+            "result": {
+              "status": "ok",
+              "created": true,
+              "draft": {
+                "ticket": "ST-005",
+                "action": "parts_request",
+                "bulletin_id": "SB-CONN",
+                "part_id": "CONN-03",
+                "state": "pending_review"
+              }
+            }
+          }
+        ],
+        "draft": {
+          "ticket": "ST-005",
+          "action": "parts_request",
+          "bulletin_id": "SB-CONN",
+          "part_id": "CONN-03",
+          "state": "pending_review"
+        },
+        "draft_exists": true,
+        "final_message": "Synthetic service plan submitted for review."
+      }
+    }
+  ]
+}

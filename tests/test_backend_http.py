@@ -65,6 +65,16 @@ class HTTPBackendTests(unittest.TestCase):
             "reported_prompt_tokens": 12, "reported_completion_tokens": 4, "usage_complete": True,
         })
 
+    def test_modern_completion_token_field_and_reasoning_effort(self):
+        backend = self.backend(max_tokens=1024, temperature=None,
+                               completion_token_field="max_completion_tokens", reasoning_effort="low")
+        backend.complete("synthetic prompt")
+        body = self.requests[0][2]
+        self.assertEqual(body["max_completion_tokens"], 1024)
+        self.assertEqual(body["reasoning_effort"], "low")
+        self.assertNotIn("max_tokens", body)
+        self.assertNotIn("temperature", body)
+
     def test_provider_errors_not_retried_or_leaked(self):
         self.status = 429
         self.payload = {"error": "secret provider message"}

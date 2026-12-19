@@ -89,3 +89,15 @@ are documented; it is not represented as a production-ready system.
 
 No real company data, API keys or customer records are included.
 Licensed under [MIT](LICENSE).
+
+## Phase 2: bounded industrial support pilot
+
+A second synthetic business workflow uses case-scoped ticket, bulletin and
+inventory tools before drafting a service plan. [Pilot design and cost
+estimate](docs/LIVE_PILOT.md) include a cost-free preflight, a five-case offline
+demo and a deliberately gated live path. No paid runs have been performed.
+
+```bash
+eae support-pilot --plan
+eae support-pilot
+```

@@ -1,0 +1,11 @@
+{
+  "mode": "plan_no_calls",
+  "model": "gpt-6.2-sol",
+  "price_date": "2026-12-19",
+  "cases": 5,
+  "repeats": 2,
+  "max_calls": 80,
+  "input_estimate_per_call": 12000,
+  "max_completion_tokens": 1024,
+  "planning_reserve_usd_including_margin": "3.424000"
+}
