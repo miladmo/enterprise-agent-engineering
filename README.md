@@ -15,7 +15,7 @@ system has been validated. All current demos run offline.
 |---|---|---|
 | 1 — Observability | Versioned decision traces, provenance and human escalation | Implemented |
 | 2 — LLM integration | Bounded HTTP adapter, safe failure handling, usage counters and mock integration | Offline verified |
-| 3 — Tool calling | Typed, allowlisted enterprise tools and controlled execution | Planned |
+| 3 — Tool calling | Typed, allowlisted enterprise tools and controlled execution | Offline verified |
 | 4 — Human-in-the-loop | Real approval and escalation workflow | Planned |
 | 5 — Automated evaluation | Task quality, failures, latency and resource usage | Planned |
 | 6 — Deployment | Service boundary, persistence, access control and monitoring | Planned |
@@ -44,6 +44,7 @@ cd enterprise-agent-engineering
 python -m pip install -e .
 eae trace --seed 7 --policy voi
 python examples/mock_llm_demo.py
+python examples/mock_tool_demo.py
 python -m unittest discover -s tests
 ```
 
@@ -59,6 +60,9 @@ The existing `jch` CLI and Python module remain available for compatibility.
   without sending an external request. Answers and token counts are fabricated
   by the mock. See [integration contract](docs/LLM_INTEGRATION.md) for call limits,
   error handling and a deliberately authorized live-run path.
+- [Native tool-calling demo](docs/MOCK_TOOL_DEMO.txt): local mock IT onboarding,
+  demonstrating policy rejection, a pending-review draft and idempotent repeats.
+  See [tool execution design](docs/TOOL_CALLING.md) for the architecture and limits.
 - [Architecture and design notes](docs/DESIGN.md).
 
 ## Scope and provenance

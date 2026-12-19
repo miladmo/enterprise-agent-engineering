@@ -54,6 +54,13 @@ def main(argv: list[str] | None = None) -> int:
     pl.add_argument("--seed", type=int, default=7)
     pl.add_argument("--context", choices=("ledger", "message"), default="ledger")
     pl.add_argument("--policy", choices=("never", "always", "threshold", "voi"), default="voi")
+    tool = sub.add_parser("tool-episode", help="run a synthetic IT workflow with native model tool calls")
+    tool.add_argument("--base-url", required=True)
+    tool.add_argument("--model", required=True)
+    tool.add_argument("--api-key-env", default="JCH_API_KEY")
+    tool.add_argument("--max-calls", type=int, default=6)
+    tool.add_argument("--max-tokens", type=int, default=256)
+    tool.add_argument("--timeout", type=float, default=60)
     args = ap.parse_args(argv)
 
     if args.cmd == "run":
@@ -90,6 +97,22 @@ def main(argv: list[str] | None = None) -> int:
         else:
             print(render_report(records), end="")
         return 0
+    if args.cmd == "tool-episode":
+        from .backends import BackendError, OpenAICompatibleBackend
+        from .enterprise_tools import MockITService
+        from .tool_agent import run_tool_episode
+
+        try:
+            backend = OpenAICompatibleBackend(args.base_url, args.model, args.api_key_env,
+                                              max_tokens=args.max_tokens, timeout=args.timeout,
+                                              max_calls=args.max_calls)
+        except BackendError as error:
+            print(f"Episode aborted: {error}", file=sys.stderr)
+            return 1
+        result = run_tool_episode(backend, MockITService(), "Prepare access for the assigned case.")
+        result["model_usage"] = backend.usage.summary()
+        print(json.dumps(result, indent=2))
+        return 0 if result["status"] == "finished" and result["draft_exists"] else 1
     if args.cmd == "llm-episode":
         from .agents import LLMAgent
         from .backends import BackendError, OpenAICompatibleBackend
