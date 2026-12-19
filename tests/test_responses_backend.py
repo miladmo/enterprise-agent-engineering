@@ -11,7 +11,7 @@ from http.server import BaseHTTPRequestHandler, HTTPServer
 from threading import Thread
 from unittest.mock import patch
 
-from jch.backends import BackendError, OpenAIResponsesBackend
+from jch.backends import BackendError, MAX_JSON_DEPTH, OpenAIResponsesBackend
 from jch.cli import main
 from jch.pilot_budget import BudgetedBackend
 from jch.support_pilot import CASES, SYSTEM, TOOLS, SupportService, live_pilot, run_case
@@ -561,16 +561,14 @@ class ResponsesHTTPTests(unittest.TestCase):
                 self.assertEqual(error.exception.category, "invalid_response")
                 self.assertEqual(backend.usage.completed, 0)
 
-    def test_deep_native_output_stops_safely_after_usage_before_tool_dispatch(self):
+    def test_deep_native_output_stops_before_usage_or_tool_dispatch(self):
         item = text_item()
         item["content"][0]["annotations"] = "nested-annotations-placeholder"
         envelope = response([item, function_item("read", "read_ticket")])
-        # JSON parsing can accept this depth, while copying the native replay
-        # context exceeds Python's recursion limit. Build bytes without relying
-        # on the fixture serializer's own recursion behavior.
-        nested = b"[" * 600 + b"null" + b"]" * 600
+        # A valid tool prefix must not run when later native context exceeds
+        # the explicit depth policy, regardless of the runtime's parser limit.
+        nested = b"[" * MAX_JSON_DEPTH + b"null" + b"]" * MAX_JSON_DEPTH
         self.raw = json.dumps(envelope).encode().replace(b'"nested-annotations-placeholder"', nested)
-        self.assertEqual(json.loads(self.raw)["status"], "completed")
         backend = self.backend()
         gate = BudgetedBackend(backend, Decimal("0.50"))
         report = run_case(CASES[0], gate)
@@ -579,13 +577,40 @@ class ResponsesHTTPTests(unittest.TestCase):
         self.assertEqual(gate.stopped, "provider_failure_reserved_stop")
         self.assertEqual(gate.summary()["failure_diagnostic"]["category"], "invalid_response")
         self.assertEqual(gate.accounted, gate.reservation)
+        self.assertEqual(backend.usage.measured, 0)
+        self.assertEqual(backend.usage.completed, 0)
+        self.assertIsNone(backend.last_service_tier)
+        with self.assertRaises(BackendError):
+            gate.chat([], TOOLS)
+        self.assertEqual(len(self.requests), 1)
+
+    def test_native_copy_failure_remains_fail_closed_after_usage(self):
+        self.payload = response([function_item("read", "read_ticket")])
+        backend = self.backend()
+        gate = BudgetedBackend(backend, Decimal("0.50"))
+
+        def copy_with_failure(value):
+            if isinstance(value, list):
+                raise RecursionError("Sensitive native context")
+            return copy.deepcopy(value)
+
+        # Exercise the fallback without assuming a particular recursion limit.
+        with patch("jch.backends.deepcopy", side_effect=copy_with_failure):
+            report = run_case(CASES[0], gate)
+        self.assertEqual(report["result"]["tool_events"], [])
+        self.assertEqual(gate.stopped, "provider_failure_reserved_stop")
+        self.assertEqual(gate.summary()["failure_diagnostic"]["category"], "invalid_response")
+        self.assertEqual(gate.accounted, gate.reservation)
         self.assertEqual(backend.usage.measured, 1)
         self.assertEqual(backend.usage.completed, 0)
+        self.assertNotIn("Sensitive native context", json.dumps(gate.summary()))
         with self.assertRaises(BackendError):
             gate.chat([], TOOLS)
         self.assertEqual(len(self.requests), 1)
 
     def test_excessively_nested_json_is_safe_invalid_response_without_retry(self):
+        # Keep PR #7's reproducer. Its rejection must follow our depth policy,
+        # not json.loads behavior, which differs between Python 3.11 and 3.12.
         self.raw = b'{"nested":' + b"[" * 1200 + b"null" + b"]" * 1200 + b"}"
         backend = self.backend()
         gate = BudgetedBackend(backend, Decimal("0.50"))
@@ -596,6 +621,7 @@ class ResponsesHTTPTests(unittest.TestCase):
         self.assertEqual(backend.usage.attempts, 1)
         self.assertEqual(backend.usage.measured, 0)
         self.assertEqual(backend.usage.completed, 0)
+        self.assertIsNone(backend.last_service_tier)
         with self.assertRaises(BackendError):
             gate.chat([], TOOLS)
         self.assertEqual(len(self.requests), 1)

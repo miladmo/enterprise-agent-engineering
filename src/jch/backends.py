@@ -18,6 +18,44 @@ from copy import deepcopy
 from dataclasses import dataclass
 
 
+# Count simultaneously open JSON objects/arrays, including the root container.
+# This policy must not depend on a Python version's parser or recursion limit.
+MAX_JSON_DEPTH = 64
+
+
+def _load_response_json(raw: bytes):
+    """Reject excessive nesting before the recursive decoder sees the body."""
+    # Match json.loads(bytes)' UTF-8/16/32 detection so alternate encodings
+    # cannot bypass the structural check. Preserve its surrogate handling too.
+    text = raw.decode(json.detect_encoding(raw), "surrogatepass")
+    containers = []
+    in_string = False
+    escaped = False
+    for character in text:
+        if in_string:
+            if escaped:
+                escaped = False
+            elif character == "\\":
+                escaped = True
+            elif character == '"':
+                in_string = False
+        elif character == '"':
+            in_string = True
+        elif character in "[{":
+            containers.append(character)
+            if len(containers) > MAX_JSON_DEPTH:
+                raise ValueError("Response JSON nesting limit exceeded.")
+        elif character in "]}":
+            expected = "[" if character == "]" else "{"
+            if not containers or containers.pop() != expected:
+                raise ValueError("Invalid response JSON structure.")
+    if containers or in_string:
+        raise ValueError("Incomplete response JSON structure.")
+    # The scanner only enforces structural resource limits; the standard
+    # decoder still validates JSON grammar and string escape sequences.
+    return json.loads(text)
+
+
 class BackendError(RuntimeError):
     """A safe-to-display configuration, budget, transport or response error."""
 
@@ -168,7 +206,7 @@ class OpenAICompatibleBackend:
         if len(raw) > limit:
             raise BackendError("Model response exceeded size limit.", category="response_size")
         try:
-            data = json.loads(raw)
+            data = _load_response_json(raw)
             if not isinstance(data, dict):
                 raise TypeError
         except (ValueError, KeyError, TypeError, IndexError, RecursionError):

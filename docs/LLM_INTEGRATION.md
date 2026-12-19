@@ -86,6 +86,14 @@ business-policy checks or roll back valid operations from earlier turns.
 HTTP failures retain only a bounded diagnostic category and numeric status.
 There are no automatic retries or fallback calls to Chat Completions.
 
+Both HTTP adapters reject response bodies larger than 1 MiB or deeper than
+64 simultaneously open JSON objects/arrays, counting the root container.
+An iterative check runs before `json.loads`; the limit does not depend on the
+Python version's parser or recursion limit. Quoted and escaped brackets do not
+count, and UTF-8/16/32 decoding matches the standard decoder. An over-depth body
+fails as `invalid_response` before usage, service-tier or tool processing. The
+budget wrapper retains the failure reservation and prevents another request.
+
 The implementation follows OpenAI's [Responses migration guide](https://developers.openai.com/api/docs/guides/migrate-to-responses)
 and [function-calling guide](https://developers.openai.com/api/docs/guides/function-calling).
 Its automated checks use local or mocked transport; they do not establish live

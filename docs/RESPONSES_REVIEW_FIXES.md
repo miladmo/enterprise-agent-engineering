@@ -85,12 +85,45 @@ It runs all unit tests and reproduces the HTTP demo, decision trace, evaluation
 reports, support fixtures and plan. Browser and container smokes are separate
 checks requiring their own installed dependencies.
 
-Final verification on Python 3.11.9: `python -B tests/run_offline.py` passed all
+Initial review-fix verification on Python 3.11.9: `python -B tests/run_offline.py` passed all
 **131 tests** and every reference check above. There are 33 additional test
 methods since the 98-test review baseline. The two evaluation cases that
 propose unknown tools now expect `unauthorized_tool` before service dispatch;
 their reference reports were updated to reflect fewer executed calls.
 The support fixtures, budget plan and decision trace remain unchanged.
+
+## JSON-depth portability correction (PR #7)
+
+[PR #7](https://github.com/miladmo/enterprise-agent-engineering/pull/7) identified
+a runtime-dependent test assumption: Python 3.11 rejected 1,200 nested arrays
+inside an object, while Python 3.12 accepted them and reached the separate
+service-tier guard. Both paths stopped execution, but the intended parser
+boundary and diagnostic category were not deterministic.
+
+The shared response decoder now enforces a fixed maximum of **64 simultaneously
+open objects or arrays, including the root**. It scans decoded text iteratively
+before calling `json.loads`, ignoring structural characters inside JSON strings
+and respecting escaped quotes/backslashes. UTF-8/16/32 detection and surrogate
+handling match `json.loads(bytes)`. The existing 1 MiB byte limit runs first;
+the standard decoder still checks JSON syntax. Excessive depth always produces
+the safe `invalid_response` error before usage/tier normalization or any tool
+execution, preserving the reservation and stopping the budgeted run.
+
+Regression coverage includes the exact 64/65 boundary, arrays/objects/mixed
+containers, quoted delimiters and escapes, sibling containers, supported byte
+encodings, and both HTTP adapters. Parser-call assertions prove that rejection
+occurs before the runtime decoder. The original 1,200-array reproducer remains;
+native-copy recursion failures are now injected deterministically instead of
+depending on a particular Python stack limit. This policy may reject otherwise
+valid provider JSON beyond 64 levels; it deliberately fails closed.
+
+Offline verification after this correction: `python -B tests/run_offline.py`
+passes **140 tests** and every reference check under both **Python 3.11.9** and
+**Python 3.12.14** on Windows. The latter runtime also accepts the original
+1,200-array fixture without the new guard, so this run exercises the reported
+portability defect. External network connections remain blocked by the runner.
+
+## Remaining operational risks
 
 These tests establish deterministic local behavior. Model availability,
 provider acceptance, actual billing, live quality and the cause of the earlier
