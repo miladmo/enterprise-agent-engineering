@@ -73,8 +73,28 @@ def main(argv: list[str] | None = None) -> int:
             rp.add_argument("--justification", required=True)
         if action == "decide":
             rp.add_argument("--decision", choices=("approve", "reject"), required=True)
+    pe = sub.add_parser("eval", help="run a versioned offline agent regression evaluation")
+    pe.add_argument("--suite", required=True)
+    pe.add_argument("--out", required=True)
+    pe.add_argument("--timing", action="store_true", help="include local wall time, not model latency")
     args = ap.parse_args(argv)
 
+    if args.cmd == "eval":
+        from .agent_evals import EvalConfigError, evaluate, load_suite, render_eval
+
+        try:
+            report = evaluate(load_suite(args.suite), measure_timing=args.timing)
+            out = Path(args.out)
+            out.mkdir(parents=True, exist_ok=True)
+            (out / "report.json").write_text(json.dumps(report, indent=2, sort_keys=True) + "\n",
+                                             encoding="utf-8")
+            (out / "report.md").write_text(render_eval(report), encoding="utf-8")
+        except (EvalConfigError, OSError) as error:
+            print(f"Evaluation failed: {error}", file=sys.stderr)
+            return 2
+        metrics = report["metrics"]
+        print(f"{metrics['passed']}/{metrics['cases']} regression cases passed -> {out}")
+        return 1 if metrics["failed"] else 0
     if args.cmd == "run":
         result = run_experiment(load_experiment(args.experiment), args.out)
         print(f"{len(result['conditions'])} conditions x {result['episodes']} episodes -> {args.out}")

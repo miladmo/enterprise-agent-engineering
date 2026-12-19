@@ -17,7 +17,7 @@ system has been validated. All current demos run offline.
 | 2 — LLM integration | Bounded HTTP adapter, safe failure handling, usage counters and mock integration | Offline verified |
 | 3 — Tool calling | Typed, allowlisted enterprise tools and controlled execution | Offline verified |
 | 4 — Human-in-the-loop | Persistent local operator review, version binding and transactional audit | Offline verified |
-| 5 — Automated evaluation | Task quality, failures, latency and resource usage | Planned |
+| 5 — Automated evaluation | Versioned regression fixtures, state-based scoring, offline CI gate | Offline verified |
 | 6 — Deployment | Service boundary, persistence, access control and monitoring | Planned |
 
 ## Architecture
@@ -46,6 +46,7 @@ eae trace --seed 7 --policy voi
 python examples/mock_llm_demo.py
 python examples/mock_tool_demo.py
 python examples/review_walkthrough.py
+eae eval --suite evals/onboarding_v1.json --out results/eval
 python -m unittest discover -s tests
 ```
 
@@ -68,6 +69,9 @@ The existing `jch` CLI and Python module remain available for compatibility.
   revision, blocked stale approval, scripted approval and blocked duplicate.
   A separate operator CLI supports actual local human decisions. See
   [review design](docs/HUMAN_REVIEW.md).
+- [Automated evaluation report](evals/reference/report.md): eighteen offline
+  regression cases covering task, authorization, resilience and human review.
+  See [evaluation design](docs/AUTOMATED_EVALS.md) for scoring and limitations.
 - [Architecture and design notes](docs/DESIGN.md).
 
 ## Scope and provenance

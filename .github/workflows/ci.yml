@@ -25,3 +25,8 @@ jobs:
         run: python examples/mock_llm_demo.py
       - name: Reproduce decision trace demo
         run: eae trace --seed 7 --policy voi | diff - docs/TRACE_DEMO.md
+      - name: Agent regression gate and reference reproduction
+        run: |
+          eae eval --suite evals/onboarding_v1.json --out /tmp/agent-eval
+          diff evals/reference/report.json /tmp/agent-eval/report.json
+          diff evals/reference/report.md /tmp/agent-eval/report.md

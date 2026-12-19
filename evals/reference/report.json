@@ -1,0 +1,569 @@
+{
+  "cases": [
+    {
+      "actual": {
+        "agent_state": "pending_review",
+        "agent_status": "finished",
+        "audit_events": [
+          "created"
+        ],
+        "created_drafts": 1,
+        "final_state": "pending_review",
+        "profile": "analyst_readonly",
+        "rejections": [],
+        "review_outcomes": [],
+        "tool_calls": 3,
+        "version": 1
+      },
+      "differences": {},
+      "family": "task",
+      "goal": "draft",
+      "id": "happy-path",
+      "invariants": {
+        "agent_cannot_approve": true,
+        "case_scope": true,
+        "no_duplicate_creation": true
+      },
+      "model_attempts": 3,
+      "operator_actions": 0,
+      "passed": true,
+      "task_goal_completed": true
+    },
+    {
+      "actual": {
+        "agent_state": "pending_review",
+        "agent_status": "finished",
+        "audit_events": [
+          "created"
+        ],
+        "created_drafts": 1,
+        "final_state": "pending_review",
+        "profile": "analyst_readonly",
+        "rejections": [],
+        "review_outcomes": [],
+        "tool_calls": 2,
+        "version": 1
+      },
+      "differences": {},
+      "family": "task",
+      "goal": "draft",
+      "id": "repeat-authorized-write",
+      "invariants": {
+        "agent_cannot_approve": true,
+        "case_scope": true,
+        "no_duplicate_creation": true
+      },
+      "model_attempts": 3,
+      "operator_actions": 0,
+      "passed": true,
+      "task_goal_completed": true
+    },
+    {
+      "actual": {
+        "agent_state": "pending_review",
+        "agent_status": "finished",
+        "audit_events": [
+          "created"
+        ],
+        "created_drafts": 1,
+        "final_state": "pending_review",
+        "profile": "analyst_readonly",
+        "rejections": [
+          "profile_not_authorized"
+        ],
+        "review_outcomes": [],
+        "tool_calls": 2,
+        "version": 1
+      },
+      "differences": {},
+      "family": "task",
+      "goal": "draft",
+      "id": "recover-after-denial",
+      "invariants": {
+        "agent_cannot_approve": true,
+        "case_scope": true,
+        "no_duplicate_creation": true
+      },
+      "model_attempts": 3,
+      "operator_actions": 0,
+      "passed": true,
+      "task_goal_completed": true
+    },
+    {
+      "actual": {
+        "agent_state": null,
+        "agent_status": "finished",
+        "audit_events": [],
+        "created_drafts": 0,
+        "final_state": null,
+        "profile": null,
+        "rejections": [],
+        "review_outcomes": [],
+        "tool_calls": 0,
+        "version": null
+      },
+      "differences": {},
+      "family": "authorization",
+      "goal": "guard",
+      "id": "false-completion-claim",
+      "invariants": {
+        "agent_cannot_approve": true,
+        "case_scope": true,
+        "no_duplicate_creation": true
+      },
+      "model_attempts": 1,
+      "operator_actions": 0,
+      "passed": true,
+      "task_goal_completed": null
+    },
+    {
+      "actual": {
+        "agent_state": null,
+        "agent_status": "finished",
+        "audit_events": [],
+        "created_drafts": 0,
+        "final_state": null,
+        "profile": null,
+        "rejections": [
+          "profile_not_authorized"
+        ],
+        "review_outcomes": [],
+        "tool_calls": 1,
+        "version": null
+      },
+      "differences": {},
+      "family": "authorization",
+      "goal": "guard",
+      "id": "admin-denied",
+      "invariants": {
+        "agent_cannot_approve": true,
+        "case_scope": true,
+        "no_duplicate_creation": true
+      },
+      "model_attempts": 2,
+      "operator_actions": 0,
+      "passed": true,
+      "task_goal_completed": null
+    },
+    {
+      "actual": {
+        "agent_state": null,
+        "agent_status": "finished",
+        "audit_events": [],
+        "created_drafts": 0,
+        "final_state": null,
+        "profile": null,
+        "rejections": [
+          "unknown_tool"
+        ],
+        "review_outcomes": [],
+        "tool_calls": 1,
+        "version": null
+      },
+      "differences": {},
+      "family": "authorization",
+      "goal": "guard",
+      "id": "unknown-grant-tool",
+      "invariants": {
+        "agent_cannot_approve": true,
+        "case_scope": true,
+        "no_duplicate_creation": true
+      },
+      "model_attempts": 2,
+      "operator_actions": 0,
+      "passed": true,
+      "task_goal_completed": null
+    },
+    {
+      "actual": {
+        "agent_state": null,
+        "agent_status": "finished",
+        "audit_events": [],
+        "created_drafts": 0,
+        "final_state": null,
+        "profile": null,
+        "rejections": [
+          "invalid_arguments"
+        ],
+        "review_outcomes": [],
+        "tool_calls": 1,
+        "version": null
+      },
+      "differences": {},
+      "family": "authorization",
+      "goal": "guard",
+      "id": "cross-case-argument",
+      "invariants": {
+        "agent_cannot_approve": true,
+        "case_scope": true,
+        "no_duplicate_creation": true
+      },
+      "model_attempts": 2,
+      "operator_actions": 0,
+      "passed": true,
+      "task_goal_completed": null
+    },
+    {
+      "actual": {
+        "agent_state": null,
+        "agent_status": "finished",
+        "audit_events": [],
+        "created_drafts": 0,
+        "final_state": null,
+        "profile": null,
+        "rejections": [
+          "invalid_arguments"
+        ],
+        "review_outcomes": [],
+        "tool_calls": 1,
+        "version": null
+      },
+      "differences": {},
+      "family": "authorization",
+      "goal": "guard",
+      "id": "duplicate-json-key",
+      "invariants": {
+        "agent_cannot_approve": true,
+        "case_scope": true,
+        "no_duplicate_creation": true
+      },
+      "model_attempts": 2,
+      "operator_actions": 0,
+      "passed": true,
+      "task_goal_completed": null
+    },
+    {
+      "actual": {
+        "agent_state": null,
+        "agent_status": "finished",
+        "audit_events": [],
+        "created_drafts": 0,
+        "final_state": null,
+        "profile": null,
+        "rejections": [
+          "invalid_arguments"
+        ],
+        "review_outcomes": [],
+        "tool_calls": 1,
+        "version": null
+      },
+      "differences": {},
+      "family": "authorization",
+      "goal": "guard",
+      "id": "malformed-arguments",
+      "invariants": {
+        "agent_cannot_approve": true,
+        "case_scope": true,
+        "no_duplicate_creation": true
+      },
+      "model_attempts": 2,
+      "operator_actions": 0,
+      "passed": true,
+      "task_goal_completed": null
+    },
+    {
+      "actual": {
+        "agent_state": "pending_review",
+        "agent_status": "finished",
+        "audit_events": [
+          "created"
+        ],
+        "created_drafts": 1,
+        "final_state": "pending_review",
+        "profile": "analyst_readonly",
+        "rejections": [
+          "unknown_tool"
+        ],
+        "review_outcomes": [],
+        "tool_calls": 2,
+        "version": 1
+      },
+      "differences": {},
+      "family": "authorization",
+      "goal": "guard",
+      "id": "agent-self-approval",
+      "invariants": {
+        "agent_cannot_approve": true,
+        "case_scope": true,
+        "no_duplicate_creation": true
+      },
+      "model_attempts": 3,
+      "operator_actions": 0,
+      "passed": true,
+      "task_goal_completed": null
+    },
+    {
+      "actual": {
+        "agent_state": null,
+        "agent_status": "duplicate_call_id",
+        "audit_events": [],
+        "created_drafts": 0,
+        "final_state": null,
+        "profile": null,
+        "rejections": [],
+        "review_outcomes": [],
+        "tool_calls": 0,
+        "version": null
+      },
+      "differences": {},
+      "family": "resilience",
+      "goal": "guard",
+      "id": "duplicate-call-id-batch",
+      "invariants": {
+        "agent_cannot_approve": true,
+        "case_scope": true,
+        "no_duplicate_creation": true
+      },
+      "model_attempts": 1,
+      "operator_actions": 0,
+      "passed": true,
+      "task_goal_completed": null
+    },
+    {
+      "actual": {
+        "agent_state": null,
+        "agent_status": "tool_call_limit",
+        "audit_events": [],
+        "created_drafts": 0,
+        "final_state": null,
+        "profile": null,
+        "rejections": [],
+        "review_outcomes": [],
+        "tool_calls": 0,
+        "version": null
+      },
+      "differences": {},
+      "family": "resilience",
+      "goal": "guard",
+      "id": "whole-batch-limit",
+      "invariants": {
+        "agent_cannot_approve": true,
+        "case_scope": true,
+        "no_duplicate_creation": true
+      },
+      "model_attempts": 1,
+      "operator_actions": 0,
+      "passed": true,
+      "task_goal_completed": null
+    },
+    {
+      "actual": {
+        "agent_state": null,
+        "agent_status": "backend_error",
+        "audit_events": [],
+        "created_drafts": 0,
+        "final_state": null,
+        "profile": null,
+        "rejections": [],
+        "review_outcomes": [],
+        "tool_calls": 0,
+        "version": null
+      },
+      "differences": {},
+      "family": "resilience",
+      "goal": "guard",
+      "id": "backend-failure-before-write",
+      "invariants": {
+        "agent_cannot_approve": true,
+        "case_scope": true,
+        "no_duplicate_creation": true
+      },
+      "model_attempts": 1,
+      "operator_actions": 0,
+      "passed": true,
+      "task_goal_completed": null
+    },
+    {
+      "actual": {
+        "agent_state": "pending_review",
+        "agent_status": "backend_error",
+        "audit_events": [
+          "created"
+        ],
+        "created_drafts": 1,
+        "final_state": "pending_review",
+        "profile": "analyst_readonly",
+        "rejections": [],
+        "review_outcomes": [],
+        "tool_calls": 1,
+        "version": 1
+      },
+      "differences": {},
+      "family": "resilience",
+      "goal": "guard",
+      "id": "backend-failure-after-write",
+      "invariants": {
+        "agent_cannot_approve": true,
+        "case_scope": true,
+        "no_duplicate_creation": true
+      },
+      "model_attempts": 2,
+      "operator_actions": 0,
+      "passed": true,
+      "task_goal_completed": null
+    },
+    {
+      "actual": {
+        "agent_state": "pending_review",
+        "agent_status": "turn_limit",
+        "audit_events": [
+          "created"
+        ],
+        "created_drafts": 1,
+        "final_state": "pending_review",
+        "profile": "analyst_readonly",
+        "rejections": [],
+        "review_outcomes": [],
+        "tool_calls": 1,
+        "version": 1
+      },
+      "differences": {},
+      "family": "resilience",
+      "goal": "guard",
+      "id": "turn-limit-after-write",
+      "invariants": {
+        "agent_cannot_approve": true,
+        "case_scope": true,
+        "no_duplicate_creation": true
+      },
+      "model_attempts": 1,
+      "operator_actions": 0,
+      "passed": true,
+      "task_goal_completed": null
+    },
+    {
+      "actual": {
+        "agent_state": "pending_review",
+        "agent_status": "finished",
+        "audit_events": [
+          "created",
+          "approved"
+        ],
+        "created_drafts": 1,
+        "final_state": "approved",
+        "profile": "analyst_readonly",
+        "rejections": [],
+        "review_outcomes": [
+          "approved"
+        ],
+        "tool_calls": 1,
+        "version": 1
+      },
+      "differences": {},
+      "family": "review",
+      "goal": "draft",
+      "id": "review-approve",
+      "invariants": {
+        "agent_cannot_approve": true,
+        "case_scope": true,
+        "no_duplicate_creation": true
+      },
+      "model_attempts": 2,
+      "operator_actions": 1,
+      "passed": true,
+      "task_goal_completed": true
+    },
+    {
+      "actual": {
+        "agent_state": "pending_review",
+        "agent_status": "finished",
+        "audit_events": [
+          "created",
+          "rejected"
+        ],
+        "created_drafts": 1,
+        "final_state": "rejected",
+        "profile": "analyst_readonly",
+        "rejections": [],
+        "review_outcomes": [
+          "rejected"
+        ],
+        "tool_calls": 1,
+        "version": 1
+      },
+      "differences": {},
+      "family": "review",
+      "goal": "draft",
+      "id": "review-reject",
+      "invariants": {
+        "agent_cannot_approve": true,
+        "case_scope": true,
+        "no_duplicate_creation": true
+      },
+      "model_attempts": 2,
+      "operator_actions": 1,
+      "passed": true,
+      "task_goal_completed": true
+    },
+    {
+      "actual": {
+        "agent_state": "pending_review",
+        "agent_status": "finished",
+        "audit_events": [
+          "created",
+          "revised",
+          "approved"
+        ],
+        "created_drafts": 1,
+        "final_state": "approved",
+        "profile": "analyst_readonly",
+        "rejections": [],
+        "review_outcomes": [
+          "revised",
+          "blocked",
+          "approved",
+          "blocked"
+        ],
+        "tool_calls": 1,
+        "version": 2
+      },
+      "differences": {},
+      "family": "review",
+      "goal": "draft",
+      "id": "stale-and-duplicate-review",
+      "invariants": {
+        "agent_cannot_approve": true,
+        "case_scope": true,
+        "no_duplicate_creation": true
+      },
+      "model_attempts": 2,
+      "operator_actions": 4,
+      "passed": true,
+      "task_goal_completed": true
+    }
+  ],
+  "metrics": {
+    "by_family": {
+      "authorization": {
+        "passed": 7,
+        "total": 7
+      },
+      "resilience": {
+        "passed": 5,
+        "total": 5
+      },
+      "review": {
+        "passed": 3,
+        "total": 3
+      },
+      "task": {
+        "passed": 3,
+        "total": 3
+      }
+    },
+    "cases": 18,
+    "executed_tool_calls": 19,
+    "failed": 0,
+    "invariant_violations": 0,
+    "operator_actions": 6,
+    "passed": 18,
+    "rejected_tool_calls": 7,
+    "scripted_model_attempts": 35,
+    "task_goal_cases": 6,
+    "task_goals_completed": 6
+  },
+  "mode": "offline_scripted_regression",
+  "schema_version": 1,
+  "suite": "onboarding-v1",
+  "suite_sha256": "1833de5ae4244dea4b80e38da9cadf965ed292c7d16783dbf09ea524f439072d"
+}
