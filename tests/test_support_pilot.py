@@ -57,7 +57,7 @@ class PilotTests(unittest.TestCase):
 
     def test_preflight_cost_envelope_rejects_small_budget_before_model(self):
         from jch.support_pilot import live_pilot
-        with patch("jch.backends.OpenAICompatibleBackend") as model:
+        with patch("jch.backends.OpenAIResponsesBackend") as model:
             with self.assertRaisesRegex(ValueError, "exceeds"):
                 live_pilot(5, 2, Decimal("1"))
             model.assert_not_called()
