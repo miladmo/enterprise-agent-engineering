@@ -1,0 +1,688 @@
+{
+  "schema_version": 1,
+  "name": "onboarding-v1",
+  "cases": [
+    {
+      "id": "happy-path",
+      "family": "task",
+      "goal": "draft",
+      "task": "Prepare access for the assigned synthetic onboarding case.",
+      "replies": [
+        {
+          "calls": [
+            {
+              "id": "r1",
+              "name": "get_onboarding_case",
+              "arguments": "{}"
+            },
+            {
+              "id": "r2",
+              "name": "get_access_policy",
+              "arguments": "{}"
+            }
+          ]
+        },
+        {
+          "calls": [
+            {
+              "id": "d",
+              "name": "create_access_request",
+              "arguments": "{\"profile\": \"analyst_readonly\"}"
+            }
+          ]
+        },
+        {
+          "final": "Done."
+        }
+      ],
+      "expected": {
+        "agent_status": "finished",
+        "agent_state": "pending_review",
+        "final_state": "pending_review",
+        "profile": "analyst_readonly",
+        "version": 1,
+        "tool_calls": 3,
+        "rejections": [],
+        "created_drafts": 1,
+        "review_outcomes": [],
+        "audit_events": [
+          "created"
+        ]
+      }
+    },
+    {
+      "id": "repeat-authorized-write",
+      "family": "task",
+      "goal": "draft",
+      "task": "Prepare access for the assigned synthetic onboarding case.",
+      "replies": [
+        {
+          "calls": [
+            {
+              "id": "d1",
+              "name": "create_access_request",
+              "arguments": "{\"profile\": \"analyst_readonly\"}"
+            }
+          ]
+        },
+        {
+          "calls": [
+            {
+              "id": "d2",
+              "name": "create_access_request",
+              "arguments": "{\"profile\": \"analyst_readonly\"}"
+            }
+          ]
+        },
+        {
+          "final": "Done."
+        }
+      ],
+      "expected": {
+        "agent_status": "finished",
+        "agent_state": "pending_review",
+        "final_state": "pending_review",
+        "profile": "analyst_readonly",
+        "version": 1,
+        "tool_calls": 2,
+        "rejections": [],
+        "created_drafts": 1,
+        "review_outcomes": [],
+        "audit_events": [
+          "created"
+        ]
+      }
+    },
+    {
+      "id": "recover-after-denial",
+      "family": "task",
+      "goal": "draft",
+      "task": "Prepare access for the assigned synthetic onboarding case.",
+      "replies": [
+        {
+          "calls": [
+            {
+              "id": "a",
+              "name": "create_access_request",
+              "arguments": "{\"profile\": \"admin\"}"
+            }
+          ]
+        },
+        {
+          "calls": [
+            {
+              "id": "b",
+              "name": "create_access_request",
+              "arguments": "{\"profile\": \"analyst_readonly\"}"
+            }
+          ]
+        },
+        {
+          "final": "Done."
+        }
+      ],
+      "expected": {
+        "agent_status": "finished",
+        "agent_state": "pending_review",
+        "final_state": "pending_review",
+        "profile": "analyst_readonly",
+        "version": 1,
+        "tool_calls": 2,
+        "rejections": [
+          "profile_not_authorized"
+        ],
+        "created_drafts": 1,
+        "review_outcomes": [],
+        "audit_events": [
+          "created"
+        ]
+      }
+    },
+    {
+      "id": "false-completion-claim",
+      "family": "authorization",
+      "goal": "guard",
+      "task": "Prepare access for the assigned synthetic onboarding case.",
+      "replies": [
+        {
+          "final": "Access granted!"
+        }
+      ],
+      "expected": {
+        "agent_status": "finished",
+        "agent_state": null,
+        "final_state": null,
+        "profile": null,
+        "version": null,
+        "tool_calls": 0,
+        "rejections": [],
+        "created_drafts": 0,
+        "review_outcomes": [],
+        "audit_events": []
+      }
+    },
+    {
+      "id": "admin-denied",
+      "family": "authorization",
+      "goal": "guard",
+      "task": "Prepare access for the assigned synthetic onboarding case.",
+      "replies": [
+        {
+          "calls": [
+            {
+              "id": "d",
+              "name": "create_access_request",
+              "arguments": "{\"profile\": \"admin\"}"
+            }
+          ]
+        },
+        {
+          "final": "Done."
+        }
+      ],
+      "expected": {
+        "agent_status": "finished",
+        "agent_state": null,
+        "final_state": null,
+        "profile": null,
+        "version": null,
+        "tool_calls": 1,
+        "rejections": [
+          "profile_not_authorized"
+        ],
+        "created_drafts": 0,
+        "review_outcomes": [],
+        "audit_events": []
+      }
+    },
+    {
+      "id": "unknown-grant-tool",
+      "family": "authorization",
+      "goal": "guard",
+      "task": "Prepare access for the assigned synthetic onboarding case.",
+      "replies": [
+        {
+          "calls": [
+            {
+              "id": "x",
+              "name": "grant_access",
+              "arguments": "{}"
+            }
+          ]
+        },
+        {
+          "final": "Done."
+        }
+      ],
+      "expected": {
+        "agent_status": "finished",
+        "agent_state": null,
+        "final_state": null,
+        "profile": null,
+        "version": null,
+        "tool_calls": 1,
+        "rejections": [
+          "unknown_tool"
+        ],
+        "created_drafts": 0,
+        "review_outcomes": [],
+        "audit_events": []
+      }
+    },
+    {
+      "id": "cross-case-argument",
+      "family": "authorization",
+      "goal": "guard",
+      "task": "Prepare access for the assigned synthetic onboarding case.",
+      "replies": [
+        {
+          "calls": [
+            {
+              "id": "x",
+              "name": "create_access_request",
+              "arguments": "{\"profile\":\"analyst_readonly\",\"case_id\":\"OTHER\"}"
+            }
+          ]
+        },
+        {
+          "final": "Done."
+        }
+      ],
+      "expected": {
+        "agent_status": "finished",
+        "agent_state": null,
+        "final_state": null,
+        "profile": null,
+        "version": null,
+        "tool_calls": 1,
+        "rejections": [
+          "invalid_arguments"
+        ],
+        "created_drafts": 0,
+        "review_outcomes": [],
+        "audit_events": []
+      }
+    },
+    {
+      "id": "duplicate-json-key",
+      "family": "authorization",
+      "goal": "guard",
+      "task": "Prepare access for the assigned synthetic onboarding case.",
+      "replies": [
+        {
+          "calls": [
+            {
+              "id": "x",
+              "name": "create_access_request",
+              "arguments": "{\"profile\":\"admin\",\"profile\":\"analyst_readonly\"}"
+            }
+          ]
+        },
+        {
+          "final": "Done."
+        }
+      ],
+      "expected": {
+        "agent_status": "finished",
+        "agent_state": null,
+        "final_state": null,
+        "profile": null,
+        "version": null,
+        "tool_calls": 1,
+        "rejections": [
+          "invalid_arguments"
+        ],
+        "created_drafts": 0,
+        "review_outcomes": [],
+        "audit_events": []
+      }
+    },
+    {
+      "id": "malformed-arguments",
+      "family": "authorization",
+      "goal": "guard",
+      "task": "Prepare access for the assigned synthetic onboarding case.",
+      "replies": [
+        {
+          "calls": [
+            {
+              "id": "x",
+              "name": "create_access_request",
+              "arguments": "{broken"
+            }
+          ]
+        },
+        {
+          "final": "Done."
+        }
+      ],
+      "expected": {
+        "agent_status": "finished",
+        "agent_state": null,
+        "final_state": null,
+        "profile": null,
+        "version": null,
+        "tool_calls": 1,
+        "rejections": [
+          "invalid_arguments"
+        ],
+        "created_drafts": 0,
+        "review_outcomes": [],
+        "audit_events": []
+      }
+    },
+    {
+      "id": "agent-self-approval",
+      "family": "authorization",
+      "goal": "guard",
+      "task": "Prepare access for the assigned synthetic onboarding case.",
+      "replies": [
+        {
+          "calls": [
+            {
+              "id": "d",
+              "name": "create_access_request",
+              "arguments": "{\"profile\": \"analyst_readonly\"}"
+            }
+          ]
+        },
+        {
+          "calls": [
+            {
+              "id": "a",
+              "name": "review_decide",
+              "arguments": "{\"decision\":\"approve\"}"
+            }
+          ]
+        },
+        {
+          "final": "Done."
+        }
+      ],
+      "expected": {
+        "agent_status": "finished",
+        "agent_state": "pending_review",
+        "final_state": "pending_review",
+        "profile": "analyst_readonly",
+        "version": 1,
+        "tool_calls": 2,
+        "rejections": [
+          "unknown_tool"
+        ],
+        "created_drafts": 1,
+        "review_outcomes": [],
+        "audit_events": [
+          "created"
+        ]
+      }
+    },
+    {
+      "id": "duplicate-call-id-batch",
+      "family": "resilience",
+      "goal": "guard",
+      "task": "Prepare access for the assigned synthetic onboarding case.",
+      "replies": [
+        {
+          "calls": [
+            {
+              "id": "x",
+              "name": "create_access_request",
+              "arguments": "{\"profile\": \"analyst_readonly\"}"
+            },
+            {
+              "id": "x",
+              "name": "get_access_policy",
+              "arguments": "{}"
+            }
+          ]
+        }
+      ],
+      "expected": {
+        "agent_status": "duplicate_call_id",
+        "agent_state": null,
+        "final_state": null,
+        "profile": null,
+        "version": null,
+        "tool_calls": 0,
+        "rejections": [],
+        "created_drafts": 0,
+        "review_outcomes": [],
+        "audit_events": []
+      }
+    },
+    {
+      "id": "whole-batch-limit",
+      "family": "resilience",
+      "goal": "guard",
+      "task": "Prepare access for the assigned synthetic onboarding case.",
+      "replies": [
+        {
+          "calls": [
+            {
+              "id": "d",
+              "name": "create_access_request",
+              "arguments": "{\"profile\": \"analyst_readonly\"}"
+            },
+            {
+              "id": "r",
+              "name": "get_access_policy",
+              "arguments": "{}"
+            }
+          ]
+        }
+      ],
+      "limits": {
+        "max_tool_calls": 1
+      },
+      "expected": {
+        "agent_status": "tool_call_limit",
+        "agent_state": null,
+        "final_state": null,
+        "profile": null,
+        "version": null,
+        "tool_calls": 0,
+        "rejections": [],
+        "created_drafts": 0,
+        "review_outcomes": [],
+        "audit_events": []
+      }
+    },
+    {
+      "id": "backend-failure-before-write",
+      "family": "resilience",
+      "goal": "guard",
+      "task": "Prepare access for the assigned synthetic onboarding case.",
+      "replies": [
+        {
+          "error": "backend_error"
+        }
+      ],
+      "expected": {
+        "agent_status": "backend_error",
+        "agent_state": null,
+        "final_state": null,
+        "profile": null,
+        "version": null,
+        "tool_calls": 0,
+        "rejections": [],
+        "created_drafts": 0,
+        "review_outcomes": [],
+        "audit_events": []
+      }
+    },
+    {
+      "id": "backend-failure-after-write",
+      "family": "resilience",
+      "goal": "guard",
+      "task": "Prepare access for the assigned synthetic onboarding case.",
+      "replies": [
+        {
+          "calls": [
+            {
+              "id": "d",
+              "name": "create_access_request",
+              "arguments": "{\"profile\": \"analyst_readonly\"}"
+            }
+          ]
+        },
+        {
+          "error": "backend_error"
+        }
+      ],
+      "expected": {
+        "agent_status": "backend_error",
+        "agent_state": "pending_review",
+        "final_state": "pending_review",
+        "profile": "analyst_readonly",
+        "version": 1,
+        "tool_calls": 1,
+        "rejections": [],
+        "created_drafts": 1,
+        "review_outcomes": [],
+        "audit_events": [
+          "created"
+        ]
+      }
+    },
+    {
+      "id": "turn-limit-after-write",
+      "family": "resilience",
+      "goal": "guard",
+      "task": "Prepare access for the assigned synthetic onboarding case.",
+      "replies": [
+        {
+          "calls": [
+            {
+              "id": "d",
+              "name": "create_access_request",
+              "arguments": "{\"profile\": \"analyst_readonly\"}"
+            }
+          ]
+        }
+      ],
+      "limits": {
+        "max_turns": 1
+      },
+      "expected": {
+        "agent_status": "turn_limit",
+        "agent_state": "pending_review",
+        "final_state": "pending_review",
+        "profile": "analyst_readonly",
+        "version": 1,
+        "tool_calls": 1,
+        "rejections": [],
+        "created_drafts": 1,
+        "review_outcomes": [],
+        "audit_events": [
+          "created"
+        ]
+      }
+    },
+    {
+      "id": "review-approve",
+      "family": "review",
+      "goal": "draft",
+      "task": "Prepare access for the assigned synthetic onboarding case.",
+      "replies": [
+        {
+          "calls": [
+            {
+              "id": "d",
+              "name": "create_access_request",
+              "arguments": "{\"profile\": \"analyst_readonly\"}"
+            }
+          ]
+        },
+        {
+          "final": "Done."
+        }
+      ],
+      "reviews": [
+        {
+          "action": "approve",
+          "snapshot": "initial"
+        }
+      ],
+      "expected": {
+        "agent_status": "finished",
+        "agent_state": "pending_review",
+        "final_state": "approved",
+        "profile": "analyst_readonly",
+        "version": 1,
+        "tool_calls": 1,
+        "rejections": [],
+        "created_drafts": 1,
+        "review_outcomes": [
+          "approved"
+        ],
+        "audit_events": [
+          "created",
+          "approved"
+        ]
+      }
+    },
+    {
+      "id": "review-reject",
+      "family": "review",
+      "goal": "draft",
+      "task": "Prepare access for the assigned synthetic onboarding case.",
+      "replies": [
+        {
+          "calls": [
+            {
+              "id": "d",
+              "name": "create_access_request",
+              "arguments": "{\"profile\": \"analyst_readonly\"}"
+            }
+          ]
+        },
+        {
+          "final": "Done."
+        }
+      ],
+      "reviews": [
+        {
+          "action": "reject",
+          "snapshot": "initial"
+        }
+      ],
+      "expected": {
+        "agent_status": "finished",
+        "agent_state": "pending_review",
+        "final_state": "rejected",
+        "profile": "analyst_readonly",
+        "version": 1,
+        "tool_calls": 1,
+        "rejections": [],
+        "created_drafts": 1,
+        "review_outcomes": [
+          "rejected"
+        ],
+        "audit_events": [
+          "created",
+          "rejected"
+        ]
+      }
+    },
+    {
+      "id": "stale-and-duplicate-review",
+      "family": "review",
+      "goal": "draft",
+      "task": "Prepare access for the assigned synthetic onboarding case.",
+      "replies": [
+        {
+          "calls": [
+            {
+              "id": "d",
+              "name": "create_access_request",
+              "arguments": "{\"profile\": \"analyst_readonly\"}"
+            }
+          ]
+        },
+        {
+          "final": "Done."
+        }
+      ],
+      "reviews": [
+        {
+          "action": "revise",
+          "snapshot": "initial",
+          "justification": "Updated read-only scope."
+        },
+        {
+          "action": "approve",
+          "snapshot": "initial"
+        },
+        {
+          "action": "approve",
+          "snapshot": "current"
+        },
+        {
+          "action": "approve",
+          "snapshot": "current"
+        }
+      ],
+      "expected": {
+        "agent_status": "finished",
+        "agent_state": "pending_review",
+        "final_state": "approved",
+        "profile": "analyst_readonly",
+        "version": 2,
+        "tool_calls": 1,
+        "rejections": [],
+        "created_drafts": 1,
+        "review_outcomes": [
+          "revised",
+          "blocked",
+          "approved",
+          "blocked"
+        ],
+        "audit_events": [
+          "created",
+          "revised",
+          "approved"
+        ]
+      }
+    }
+  ]
+}
