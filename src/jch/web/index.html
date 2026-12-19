@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Enterprise Agent Engineering · Operations Console</title>
+  <link rel="stylesheet" href="/style.css">
+  <script src="/app.js" defer></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand"><span class="mark">ea.</span><div><strong>Enterprise Agent Engineering</strong><small>Operations console</small></div></div>
+    <div class="environment"><span class="dot"></span> Local simulation</div>
+  </header>
+  <main>
+    <section id="login" class="login panel">
+      <h1>Operator access</h1>
+      <p>Enter the local operator token printed when you started the server.</p>
+      <form id="login-form"><label for="token">Operator token</label><input id="token" type="password" autocomplete="off" required><button type="submit" class="primary">Open console</button></form>
+      <p id="login-error" class="error" role="alert"></p>
+    </section>
+    <div id="console" hidden>
+      <div class="hero">
+        <div><p class="eyebrow">IT ONBOARDING / ONB-007</p><h1>Access request workflow</h1><p>Inspect the agent's actions before deciding on a read-only access request.</p></div>
+        <div class="toolbar"><button id="refresh" class="secondary">Refresh</button><button id="run" class="primary">Run scripted agent</button></div>
+      </div>
+      <p class="notice" role="status" id="notice" hidden></p>
+      <section class="metrics" aria-label="Workflow metrics">
+        <div class="metric"><span>Request state</span><strong id="metric-state">—</strong><small>Persisted in SQLite</small></div>
+        <div class="metric"><span>Tool calls</span><strong id="metric-tools">—</strong><small id="metric-rejected">No run recorded</small></div>
+        <div class="metric"><span>Review events</span><strong id="metric-audit">0</strong><small>Persisted event history</small></div>
+        <div class="metric"><span>Regression checks</span><strong id="metric-eval">—</strong><small>Offline test suite</small></div>
+      </section>
+      <div class="main-grid">
+        <section class="panel activity">
+          <div class="panel-head"><div><h2>Agent activity</h2><p>Tool proposals and host responses</p></div><span class="pill" id="run-status">Not run</span></div>
+          <div id="events" class="events"><p class="empty">Run the scripted agent to see its tool activity.</p></div>
+          <div class="activity-footer"><span>Model output</span><p id="model-output">No message yet.</p><small>Untrusted model text; request state is the source of truth.</small></div>
+        </section>
+        <section class="panel review">
+          <div class="panel-head"><div><h2>Human review</h2><p>Operator decision boundary</p></div><span id="review-status" class="pill">No request</span></div>
+          <div id="review-empty" class="empty">A request will appear here after the agent prepares it.</div>
+          <div id="review-content" hidden>
+            <dl class="details"><div><dt>Request ID</dt><dd id="request-id"></dd></div><div><dt>Profile</dt><dd id="profile"></dd></div><div><dt>Version</dt><dd id="version"></dd></div></dl>
+            <div class="field"><label>Reviewed justification</label><p id="justification" class="justification"></p></div>
+            <details><summary>Payload digest</summary><code id="digest"></code></details>
+            <div id="review-forms">
+              <div class="field"><label for="reviewer">Operator label</label><input id="reviewer" value="local-operator" maxlength="100"></div>
+              <div class="actions"><button id="reject" class="danger">Reject version</button><button id="approve" class="primary">Approve version</button></div>
+              <form id="revise-form" class="revision"><label for="revision">Revise justification</label><textarea id="revision" rows="2" maxlength="500" required placeholder="Enter updated scope"></textarea><button type="submit" class="secondary">Save new version</button></form>
+            </div>
+            <p class="boundary">A review decision never grants real access.</p>
+          </div>
+        </section>
+      </div>
+      <div class="lower-grid">
+        <section class="panel">
+          <div class="panel-head"><div><h2>Automated evaluation</h2><p>Versioned, scripted regression cases</p></div><button id="eval" class="secondary">Run evals</button></div>
+          <div id="eval-results" class="empty">No evaluation executed in this server session.</div>
+        </section>
+        <section class="panel">
+          <div class="panel-head"><div><h2>Audit history</h2><p>Versioned request events</p></div></div>
+          <div id="audit" class="empty">No request events yet.</div>
+        </section>
+      </div>
+      <section class="monitor panel">
+        <div><h2>Service monitoring</h2><p>Local process counters; reset on restart</p></div>
+        <dl><div><dt>Requests</dt><dd id="requests">0</dd></div><div><dt>Client errors</dt><dd id="client-errors">0</dd></div><div><dt>Server errors</dt><dd id="server-errors">0</dd></div><div><dt>Mean request</dt><dd id="mean-ms">0 ms</dd></div></dl>
+      </section>
+      <footer>Synthetic single-case demo · No external model requests · No real enterprise access</footer>
+    </div>
+  </main>
+</body>
+</html>

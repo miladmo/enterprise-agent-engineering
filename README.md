@@ -18,7 +18,7 @@ system has been validated. All current demos run offline.
 | 3 — Tool calling | Typed, allowlisted enterprise tools and controlled execution | Offline verified |
 | 4 — Human-in-the-loop | Persistent local operator review, version binding and transactional audit | Offline verified |
 | 5 — Automated evaluation | Versioned regression fixtures, state-based scoring, offline CI gate | Offline verified |
-| 6 — Deployment | Service boundary, persistence, access control and monitoring | Planned |
+| 6 — Deployment | Local authenticated API, operator dashboard, monitoring and container spec | Local API verified; CI smoke pending |
 
 ## Architecture
 
@@ -48,6 +48,7 @@ python examples/mock_tool_demo.py
 python examples/review_walkthrough.py
 eae eval --suite evals/onboarding_v1.json --out results/eval
 python -m unittest discover -s tests
+eae serve --db eae-demo.sqlite
 ```
 
 The existing `jch` CLI and Python module remain available for compatibility.
@@ -72,6 +73,8 @@ The existing `jch` CLI and Python module remain available for compatibility.
 - [Automated evaluation report](evals/reference/report.md): eighteen offline
   regression cases covering task, authorization, resilience and human review.
   See [evaluation design](docs/AUTOMATED_EVALS.md) for scoring and limitations.
+- [Operator dashboard and deployment](docs/DEPLOYMENT.md): interactive local
+  workflow, case review, regression results and monitoring; Docker instructions.
 - [Architecture and design notes](docs/DESIGN.md).
 
 ## Scope and provenance

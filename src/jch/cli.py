@@ -77,8 +77,25 @@ def main(argv: list[str] | None = None) -> int:
     pe.add_argument("--suite", required=True)
     pe.add_argument("--out", required=True)
     pe.add_argument("--timing", action="store_true", help="include local wall time, not model latency")
+    ps = sub.add_parser("serve", help="start the local synthetic agent engineering dashboard")
+    ps.add_argument("--db", default="eae-demo.sqlite")
+    ps.add_argument("--suite", default="evals/onboarding_v1.json")
+    ps.add_argument("--host", choices=("127.0.0.1", "0.0.0.0"), default="127.0.0.1")
+    ps.add_argument("--port", type=int, default=8080)
     args = ap.parse_args(argv)
 
+    if args.cmd == "serve":
+        import os
+        import sqlite3
+        from .demo_server import serve
+        from .reviews import ReviewError
+
+        try:
+            serve(args.db, args.suite, args.host, args.port, os.environ.get("EAE_OPERATOR_TOKEN"))
+        except (ValueError, OSError, ReviewError, sqlite3.Error):
+            print("Dashboard could not start; check token, port, database and suite configuration.", file=sys.stderr)
+            return 1
+        return 0
     if args.cmd == "eval":
         from .agent_evals import EvalConfigError, evaluate, load_suite, render_eval
 
