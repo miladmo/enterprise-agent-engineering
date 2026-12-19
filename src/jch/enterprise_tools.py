@@ -37,7 +37,18 @@ class MockITService:
     def __init__(self) -> None:
         self.case = {"case_id": "ONB-007", "role": "analyst"}
         self.allowed_profile = "analyst_readonly"
-        self.draft: dict | None = None
+        self._draft: dict | None = None
+
+    @property
+    def draft(self) -> dict | None:
+        return self._draft
+
+    def _create_draft(self) -> tuple[dict, bool]:
+        if self._draft is not None:
+            return self._draft.copy(), False
+        self._draft = {"request_id": "REQ-ONB-007", "case_id": self.case["case_id"],
+                       "profile": self.allowed_profile, "state": "pending_review"}
+        return self._draft.copy(), True
 
     def execute(self, name: str, raw_arguments: str) -> dict:
         if name not in {schema["function"]["name"] for schema in TOOL_SCHEMAS}:
@@ -59,9 +70,6 @@ class MockITService:
             return {"status": "rejected", "reason": "invalid_arguments"}
         if args["profile"] != self.allowed_profile:
             return {"status": "rejected", "reason": "profile_not_authorized"}
-        if self.draft is not None:
-            return {"status": "ok", "request": self.draft.copy(), "created": False}
         # Only a draft is created. There is deliberately no grant-capability.
-        self.draft = {"request_id": "REQ-ONB-007", "case_id": self.case["case_id"],
-                      "profile": self.allowed_profile, "state": "pending_review"}
-        return {"status": "ok", "request": self.draft.copy(), "created": True}
+        draft, created = self._create_draft()
+        return {"status": "ok", "request": draft, "created": created}

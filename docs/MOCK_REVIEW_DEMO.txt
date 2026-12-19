@@ -1,0 +1,16 @@
+LOCAL MOCK — synthetic model and scripted operator; no real person reviewed or access granted.
+{
+  "agent_status": "finished",
+  "initial_state": "pending_review",
+  "initial_version": 1,
+  "revised_version": 2,
+  "stale_approval_blocked": true,
+  "duplicate_approval_blocked": true,
+  "final_state": "approved",
+  "actual_access_granted": false,
+  "audit_events": [
+    "created",
+    "revised",
+    "approved"
+  ]
+}

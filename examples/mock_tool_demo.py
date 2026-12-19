@@ -51,7 +51,7 @@ class MockToolModel(BaseHTTPRequestHandler):
         pass
 
 
-def demo() -> dict:
+def demo(service: MockITService | None = None) -> dict:
     with HTTPServer(("127.0.0.1", 0), MockToolModel) as server:
         thread = Thread(target=server.serve_forever)
         thread.start()
@@ -59,7 +59,7 @@ def demo() -> dict:
             with patch.dict(os.environ, {"JCH_MOCK_KEY": "local-demo-not-a-secret"}):
                 backend = OpenAICompatibleBackend(f"http://127.0.0.1:{server.server_port}/v1", "mock",
                                                   "JCH_MOCK_KEY", max_tokens=256, max_calls=6)
-                result = run_tool_episode(backend, MockITService(), "Prepare access for the assigned case.")
+                result = run_tool_episode(backend, service if service is not None else MockITService(), "Prepare access for the assigned case.")
                 result["model_usage"] = backend.usage.summary()
                 return result
         finally:

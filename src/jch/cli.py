@@ -61,6 +61,18 @@ def main(argv: list[str] | None = None) -> int:
     tool.add_argument("--max-calls", type=int, default=6)
     tool.add_argument("--max-tokens", type=int, default=256)
     tool.add_argument("--timeout", type=float, default=60)
+    tool.add_argument("--review-db", help="persist the synthetic request in a local SQLite database")
+    for action in ("prepare", "show", "revise", "decide", "audit"):
+        rp = sub.add_parser(f"review-{action}", help=f"local operator review: {action}")
+        rp.add_argument("--db", required=True)
+        if action in ("revise", "decide"):
+            rp.add_argument("--version", type=int, required=True)
+            rp.add_argument("--digest", required=True)
+            rp.add_argument("--reviewer", required=True, help="local operator label (not authenticated)")
+        if action == "revise":
+            rp.add_argument("--justification", required=True)
+        if action == "decide":
+            rp.add_argument("--decision", choices=("approve", "reject"), required=True)
     args = ap.parse_args(argv)
 
     if args.cmd == "run":
@@ -97,6 +109,37 @@ def main(argv: list[str] | None = None) -> int:
         else:
             print(render_report(records), end="")
         return 0
+    if args.cmd.startswith("review-"):
+        import sqlite3
+        from .reviews import PersistentITService, ReviewError, ReviewStore
+
+        try:
+            if args.cmd != "review-prepare" and not Path(args.db).is_file():
+                raise ReviewError("Review database does not exist; prepare a request first.")
+            store = ReviewStore(args.db)
+            if args.cmd == "review-prepare":
+                result = PersistentITService(store).execute("create_access_request",
+                                                           '{"profile":"analyst_readonly"}')
+            elif args.cmd == "review-show":
+                result = store.get()
+                if result is None:
+                    raise ReviewError("No review request exists.")
+            elif args.cmd == "review-audit":
+                result = store.audit()
+            elif args.cmd == "review-revise":
+                result = store.revise(version=args.version, digest=args.digest,
+                                      justification=args.justification, reviewer=args.reviewer)
+            else:
+                result = store.decide(version=args.version, digest=args.digest,
+                                      decision=args.decision, reviewer=args.reviewer)
+            print(json.dumps(result, indent=2))
+            return 0
+        except ReviewError as error:
+            print(f"Review rejected: {error}", file=sys.stderr)
+            return 1
+        except sqlite3.Error:
+            print("Local database operation failed.", file=sys.stderr)
+            return 1
     if args.cmd == "tool-episode":
         from .backends import BackendError, OpenAICompatibleBackend
         from .enterprise_tools import MockITService
@@ -109,7 +152,16 @@ def main(argv: list[str] | None = None) -> int:
         except BackendError as error:
             print(f"Episode aborted: {error}", file=sys.stderr)
             return 1
-        result = run_tool_episode(backend, MockITService(), "Prepare access for the assigned case.")
+        import sqlite3
+        from .reviews import PersistentITService, ReviewError, ReviewStore
+
+        try:
+            service = PersistentITService(ReviewStore(args.review_db)) if args.review_db else MockITService()
+            result = run_tool_episode(backend, service, "Prepare access for the assigned case.")
+        except (sqlite3.Error, ReviewError):
+            print("Local review persistence failed; inspect the database before retrying.", file=sys.stderr)
+            print(json.dumps({"model_usage": backend.usage.summary()}), file=sys.stderr)
+            return 1
         result["model_usage"] = backend.usage.summary()
         print(json.dumps(result, indent=2))
         return 0 if result["status"] == "finished" and result["draft_exists"] else 1
