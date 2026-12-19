@@ -7,3 +7,8 @@
 **/*.sqlite3
 **/*.sqlite3-*
 results
+# Never include local credentials
+.env
+.env.*
+**/.env
+**/.env.*

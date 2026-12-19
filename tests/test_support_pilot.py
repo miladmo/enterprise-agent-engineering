@@ -80,6 +80,14 @@ class PilotTests(unittest.TestCase):
             self.assertEqual(provider.usage.attempts, 1)
             self.assertGreater(gate.accounted, 0)
 
+    def test_unclassified_error_does_not_expose_exception_text(self):
+        gate = BudgetedBackend(FakeBackend("failure"), Decimal("0.50"))
+        with self.assertRaises(BackendError):
+            gate.chat([], [])
+        self.assertEqual(gate.summary()["failure_diagnostic"],
+                         {"category": "unknown", "http_status": None})
+        self.assertNotIn("synthetic transport failure", json.dumps(gate.summary()))
+
     def test_measured_cost_and_attempt_limit(self):
         provider = FakeBackend()
         gate = BudgetedBackend(provider, Decimal("5"), max_calls=1)

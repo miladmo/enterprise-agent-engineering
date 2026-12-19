@@ -54,6 +54,7 @@ class BudgetedBackend:
         self.accounted = Decimal(0)
         self.attempts = 0
         self.stopped = None
+        self.failure_diagnostic = None
 
     def _stop(self, reason):
         self.stopped = reason
@@ -74,7 +75,8 @@ class BudgetedBackend:
         self.attempts += 1
         try:
             result = self.backend.chat(messages, tools)
-        except BackendError:
+        except BackendError as error:
+            self.failure_diagnostic = error.diagnostic()
             self.accounted += self.reservation
             self._stop("provider_failure_reserved_stop")
         after = self.backend.usage.summary()
@@ -93,6 +95,9 @@ class BudgetedBackend:
         return result
 
     def summary(self):
-        return {"model": MODEL, "price_date": PRICE_DATE, "budget_usd": str(self.budget),
+        result = {"model": MODEL, "price_date": PRICE_DATE, "budget_usd": str(self.budget),
                 "accounted_usd": str(self.accounted), "reservation_per_call_usd": str(self.reservation),
                 "attempts": self.attempts, "stopped": self.stopped, "provider_usage": self.backend.usage.summary()}
+        if self.failure_diagnostic is not None:
+            result["failure_diagnostic"] = self.failure_diagnostic
+        return result

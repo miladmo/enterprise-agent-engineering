@@ -12,3 +12,8 @@ results/*/episodes.jsonl
 *.sqlite-*
 *.sqlite3
 *.sqlite3-*
+# Never include local credentials
+.env
+.env.*
+**/.env
+**/.env.*

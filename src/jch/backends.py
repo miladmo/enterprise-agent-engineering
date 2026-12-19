@@ -20,6 +20,18 @@ from dataclasses import dataclass
 class BackendError(RuntimeError):
     """A safe-to-display configuration, budget, transport or response error."""
 
+    def __init__(self, message, *, category="unknown", http_status=None):
+        super().__init__(message)
+        self.category = category if category in (
+            "http_error", "transport_error", "invalid_response", "response_size", "configuration"
+        ) else "unknown"
+        self.http_status = (http_status if type(http_status) is int and
+                            100 <= http_status <= 599 and self.category == "http_error" else None)
+
+    def diagnostic(self):
+        # Never include arbitrary exception text, URLs, request/response bodies or headers.
+        return {"category": self.category, "http_status": self.http_status}
+
 
 class _NoRedirect(urllib.request.HTTPRedirectHandler):
     def redirect_request(self, req, fp, code, msg, headers, newurl):
@@ -127,12 +139,13 @@ class OpenAICompatibleBackend:
         except urllib.error.HTTPError as error:
             status = error.code
             error.close()
-            raise BackendError(f"Model endpoint returned HTTP {status}; no automatic retry.") from None
+            raise BackendError(f"Model endpoint returned HTTP {status}; no automatic retry.",
+                               category="http_error", http_status=status) from None
         except (OSError, ValueError, http.client.HTTPException):
-            raise BackendError("Model transport failed; no automatic retry.") from None
+            raise BackendError("Model transport failed; no automatic retry.", category="transport_error") from None
 
         if len(raw) > limit:
-            raise BackendError("Model response exceeded size limit.")
+            raise BackendError("Model response exceeded size limit.", category="response_size")
         try:
             data = json.loads(raw)
             if not isinstance(data, dict):
@@ -163,7 +176,7 @@ class OpenAICompatibleBackend:
                     normalized["tool_calls"].append({"id": call_id, "type": "function",
                                                       "function": {"name": name, "arguments": arguments}})
         except (ValueError, KeyError, TypeError, IndexError):
-            raise BackendError("Model endpoint returned an invalid response envelope.") from None
+            raise BackendError("Model endpoint returned an invalid response envelope.", category="invalid_response") from None
         self.usage.completed += 1
         return normalized
 
