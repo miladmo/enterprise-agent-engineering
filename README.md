@@ -16,7 +16,7 @@ system has been validated. All current demos run offline.
 | 1 — Observability | Versioned decision traces, provenance and human escalation | Implemented |
 | 2 — LLM integration | Bounded HTTP adapter, safe failure handling, usage counters and mock integration | Offline verified |
 | 3 — Tool calling | Typed, allowlisted enterprise tools and controlled execution | Offline verified |
-| 4 — Human-in-the-loop | Real approval and escalation workflow | Planned |
+| 4 — Human-in-the-loop | Persistent local operator review, version binding and transactional audit | Offline verified |
 | 5 — Automated evaluation | Task quality, failures, latency and resource usage | Planned |
 | 6 — Deployment | Service boundary, persistence, access control and monitoring | Planned |
 
@@ -45,6 +45,7 @@ python -m pip install -e .
 eae trace --seed 7 --policy voi
 python examples/mock_llm_demo.py
 python examples/mock_tool_demo.py
+python examples/review_walkthrough.py
 python -m unittest discover -s tests
 ```
 
@@ -63,6 +64,10 @@ The existing `jch` CLI and Python module remain available for compatibility.
 - [Native tool-calling demo](docs/MOCK_TOOL_DEMO.txt): local mock IT onboarding,
   demonstrating policy rejection, a pending-review draft and idempotent repeats.
   See [tool execution design](docs/TOOL_CALLING.md) for the architecture and limits.
+- [Human-review walkthrough](docs/MOCK_REVIEW_DEMO.txt): local persisted request,
+  revision, blocked stale approval, scripted approval and blocked duplicate.
+  A separate operator CLI supports actual local human decisions. See
+  [review design](docs/HUMAN_REVIEW.md).
 - [Architecture and design notes](docs/DESIGN.md).
 
 ## Scope and provenance

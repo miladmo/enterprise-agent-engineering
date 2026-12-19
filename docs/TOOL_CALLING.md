@@ -91,6 +91,6 @@ concurrency-safe. It does not implement a human approval action, production
 auth, audit-log storage, transactions or prompt-injection defense in depth.
 Model prose remains untrusted.
 
-Next milestone: persist request state and implement a separate human approval
-boundary. Who can approve a request, how is approval bound to the reviewed
-payload, and how are stale or duplicate approvals handled?
+The subsequent [human-review milestone](HUMAN_REVIEW.md) introduces an optional
+SQLite-backed state store and a separate local operator workflow. This
+tool-calling demonstration retains its original in-memory behavior.
