@@ -5,10 +5,12 @@ import unittest
 from contextlib import redirect_stderr, redirect_stdout
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from threading import Thread
+from decimal import Decimal
 from unittest.mock import patch
 
 from jch.backends import BackendError, OpenAICompatibleBackend
 from jch.cli import main
+from jch.pilot_budget import BudgetedBackend
 
 
 class HTTPBackendTests(unittest.TestCase):
@@ -85,6 +87,20 @@ class HTTPBackendTests(unittest.TestCase):
         self.assertEqual(len(self.requests), 1)
         self.assertEqual(backend.usage.attempts, 1)
         self.assertFalse(backend.usage.summary()["usage_complete"])
+
+    def test_budget_guard_retains_only_safe_http_diagnostic(self):
+        self.status = 429
+        self.payload = {"error": "secret provider message"}
+        gate = BudgetedBackend(self.backend(), Decimal("0.50"))
+        with self.assertRaisesRegex(BackendError, "provider_failure_reserved_stop"):
+            gate.chat([], [])
+        report = gate.summary()
+        self.assertEqual(report["failure_diagnostic"], {"category": "http_error", "http_status": 429})
+        self.assertNotIn("secret", json.dumps(report))
+        self.assertEqual(report["accounted_usd"], "0.0428000")
+        with self.assertRaises(BackendError):
+            gate.chat([], [])
+        self.assertEqual(len(self.requests), 1)
 
     def test_redirect_is_not_followed(self):
         self.status = 307

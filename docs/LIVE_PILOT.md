@@ -60,7 +60,7 @@ All five case paths run through the native tool-calling loop with fixture
 responses and in-memory system adapters. No API key, external endpoint
 or paid tokens are used. The recorded result is not live LLM quality.
 
-## Authorized live path (not run)
+## Authorized live path
 
 Only after the user authorizes the amount, and after setting up separate
 provider-side spend controls and an API key in the `JCH_API_KEY` environment
@@ -94,9 +94,9 @@ not the provider tokenizer; providers may bill amounts not reflected by
 returned usage, change pricing, or charge failed calls. Keep provider-side
 spend/credit controls, use a dedicated project and check its actual invoice.
 The in-process accounting belongs to one sequential invocation, not a
-durable cross-run budget or concurrent multi-user service. No live call
+durable cross-run budget or concurrent multi-user service. No successful live call
 has yet verified model compatibility, actual reasoning token usage,
-latency, quality or billing. Anthropic integration is not implemented.
+latency, quality or billing. See [first smoke-test attempt](LIVE_SMOKE_2026-12-19.md). Anthropic integration is not implemented.
 
 ## Review and next step
 
