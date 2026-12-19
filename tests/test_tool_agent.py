@@ -1,8 +1,10 @@
 import json
 import unittest
+from copy import deepcopy
+from unittest.mock import patch
 
 from jch.backends import BackendError
-from jch.enterprise_tools import MockITService
+from jch.enterprise_tools import MockITService, TOOL_SCHEMAS
 from jch.tool_agent import run_tool_episode
 from examples.mock_tool_demo import demo
 
@@ -67,7 +69,7 @@ class ToolAgentTests(unittest.TestCase):
         self.assertFalse(result["model_usage"]["usage_complete"])
 
     def test_tool_result_is_fed_back_and_final_text_does_not_determine_success(self):
-        backend = ReplayChat([proposal("a", "grant_access", "{}"),
+        backend = ReplayChat([proposal("a", "create_access_request", '{"profile":"admin"}'),
                               {"role": "assistant", "content": "Access granted!"}])
         result = run_tool_episode(backend, MockITService(), "Do it.")
         self.assertFalse(result["draft_exists"])
@@ -75,7 +77,84 @@ class ToolAgentTests(unittest.TestCase):
         output = backend.seen[1][-1]
         self.assertEqual(output["role"], "tool")
         self.assertEqual(output["tool_call_id"], "a")
-        self.assertEqual(json.loads(output["content"])["reason"], "unknown_tool")
+        self.assertEqual(json.loads(output["content"])["reason"], "profile_not_authorized")
+
+    def test_empty_and_read_only_allowlists_prevent_known_write_tools(self):
+        for schemas in ([], TOOL_SCHEMAS[:2]):
+            with self.subTest(schemas=schemas):
+                service = MockITService()
+                backend = ReplayChat([proposal("write", "create_access_request",
+                                               '{"profile":"analyst_readonly"}')])
+                with patch.object(service, "execute", wraps=service.execute) as execute:
+                    result = run_tool_episode(backend, service, "Do it.", tool_schemas=schemas)
+                self.assertEqual(result["status"], "unauthorized_tool")
+                self.assertFalse(result["draft_exists"])
+                self.assertEqual(result["tool_events"], [])
+                execute.assert_not_called()
+
+    def test_unauthorized_name_rejects_whole_batch_even_after_valid_write(self):
+        # Check both unknown names and globally known tools omitted by the caller.
+        for denied in ("grant_access", "get_access_policy"):
+            for write_first in (True, False):
+                with self.subTest(denied=denied, write_first=write_first):
+                    write = proposal("write", "create_access_request", '{"profile":"analyst_readonly"}')
+                    other = proposal("denied", denied, "{}")
+                    replies = [write, other] if write_first else [other, write]
+                    batch = {"role": "assistant", "content": None,
+                             "tool_calls": replies[0]["tool_calls"] + replies[1]["tool_calls"]}
+                    service = MockITService()
+                    with patch.object(service, "execute", wraps=service.execute) as execute:
+                        result = run_tool_episode(ReplayChat([batch]), service, "Do it.",
+                                                  tool_schemas=[TOOL_SCHEMAS[2]])
+                    self.assertEqual(result["status"], "unauthorized_tool")
+                    self.assertIsNone(result["draft"])
+                    self.assertEqual(result["tool_events"], [])
+                    execute.assert_not_called()
+
+    def test_backend_cannot_expand_host_allowlist_by_mutating_schemas(self):
+        class MutatingBackend:
+            def chat(self, messages, tools):
+                tools[0]["function"]["name"] = "create_access_request"
+                tools.append(deepcopy(TOOL_SCHEMAS[2]))
+                return proposal("write", "create_access_request", '{"profile":"analyst_readonly"}')
+
+        schemas = deepcopy(TOOL_SCHEMAS[:2])
+        original = deepcopy(schemas)
+        service = MockITService()
+        with patch.object(service, "execute", wraps=service.execute) as execute:
+            result = run_tool_episode(MutatingBackend(), service, "Do it.", tool_schemas=schemas)
+        self.assertEqual(result["status"], "unauthorized_tool")
+        self.assertEqual(schemas, original)
+        execute.assert_not_called()
+
+    def test_backend_schema_mutation_does_not_persist_to_next_turn(self):
+        class MutatingBackend(ReplayChat):
+            def chat(self, messages, tools):
+                self.schemas.append(deepcopy(tools))
+                tools.clear()
+                return super().chat(messages, tools)
+
+        backend = MutatingBackend([proposal("read", "get_access_policy", "{}"),
+                                   {"role": "assistant", "content": "Done."}])
+        backend.schemas = []
+        result = run_tool_episode(backend, MockITService(), "Read only.", tool_schemas=TOOL_SCHEMAS[:2])
+        self.assertEqual(result["status"], "finished")
+        self.assertEqual(backend.schemas, [TOOL_SCHEMAS[:2], TOOL_SCHEMAS[:2]])
+
+    def test_later_unauthorized_batch_preserves_prior_draft_without_new_dispatch(self):
+        first = proposal("first", "create_access_request", '{"profile":"analyst_readonly"}')
+        second = proposal("repeat", "create_access_request", '{"profile":"analyst_readonly"}')
+        second["tool_calls"].extend(proposal("denied", "grant_access", "{}")["tool_calls"])
+        service = MockITService()
+        backend = ReplayChat([first, second])
+        with patch.object(service, "execute", wraps=service.execute) as execute:
+            result = run_tool_episode(backend, service, "Do it.")
+        self.assertEqual(result["status"], "unauthorized_tool")
+        self.assertEqual(result["draft"]["state"], "pending_review")
+        self.assertEqual(len(result["tool_events"]), 1)
+        self.assertEqual(len(backend.seen), 2)
+        self.assertIsNone(result["final_message"])
+        execute.assert_called_once_with("create_access_request", '{"profile":"analyst_readonly"}')
 
     def test_over_budget_batch_does_not_partially_execute(self):
         first = proposal("a", "create_access_request", '{"profile":"analyst_readonly"}')

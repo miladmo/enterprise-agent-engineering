@@ -135,7 +135,7 @@ def offline_pilot():
 
 def live_pilot(cases, repeats, budget):
     """Call only from an explicitly authorized CLI invocation."""
-    from .backends import OpenAICompatibleBackend
+    from .backends import OpenAIResponsesBackend
     from .pilot_budget import (BudgetedBackend, MODEL, MAX_COMPLETION, MAX_TURNS, planned_cost, validate_budget)
 
     budget = validate_budget(str(budget))
@@ -143,10 +143,10 @@ def live_pilot(cases, repeats, budget):
         raise ValueError("Pilot is limited to five cases and two repeats.")
     if planned_cost(cases, repeats) > budget:
         raise ValueError("Selected pilot envelope exceeds the authorized local budget.")
-    backend = OpenAICompatibleBackend("https://api.openai.com/v1", MODEL, "JCH_API_KEY",
+    backend = OpenAIResponsesBackend("https://api.openai.com/v1", MODEL, "JCH_API_KEY",
                                       temperature=None, max_tokens=MAX_COMPLETION,
                                       max_calls=cases * repeats * MAX_TURNS,
-                                      completion_token_field="max_completion_tokens", reasoning_effort="low")
+                                      reasoning_effort="low")
     gated = BudgetedBackend(backend, budget, max_calls=cases * repeats * MAX_TURNS)
     records = []
     for repeat in range(1, repeats + 1):

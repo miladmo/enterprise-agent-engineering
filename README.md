@@ -48,6 +48,7 @@ python examples/mock_tool_demo.py
 python examples/review_walkthrough.py
 eae eval --suite evals/onboarding_v1.json --out results/eval
 python -m unittest discover -s tests
+python tests/run_offline.py  # all unit tests + reference checks; external sockets blocked
 eae serve --db eae-demo.sqlite
 ```
 
@@ -95,7 +96,17 @@ Licensed under [MIT](LICENSE).
 A second synthetic business workflow uses case-scoped ticket, bulletin and
 inventory tools before drafting a service plan. [Pilot design and cost
 estimate](docs/LIVE_PILOT.md) include a cost-free preflight, a five-case offline
-demo and a deliberately gated live path. No paid runs have been performed.
+demo and a deliberately gated live path using the Responses API. The existing
+Chat Completions adapter and general CLI entry points remain available.
+
+The [first live smoke attempt](docs/LIVE_SMOKE_2026-12-19.md) stopped before any
+completed response or tool execution; its actual provider charge is unknown.
+A second failed attempt with HTTP 400 was reported by the operator. Neither
+attempt established live model compatibility. The Responses migration is
+validated offline; it does not authorize or perform another paid run.
+The [review corrections](docs/RESPONSES_REVIEW_FIXES.md) document Standard-tier
+enforcement, request-size accounting, phase handling, active tool authorization
+and the remaining limits of offline verification.
 
 ```bash
 eae support-pilot --plan

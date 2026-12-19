@@ -215,15 +215,13 @@
         }
       ],
       "expected": {
-        "agent_status": "finished",
+        "agent_status": "unauthorized_tool",
         "agent_state": null,
         "final_state": null,
         "profile": null,
         "version": null,
-        "tool_calls": 1,
-        "rejections": [
-          "unknown_tool"
-        ],
+        "tool_calls": 0,
+        "rejections": [],
         "created_drafts": 0,
         "review_outcomes": [],
         "audit_events": []
@@ -360,15 +358,13 @@
         }
       ],
       "expected": {
-        "agent_status": "finished",
+        "agent_status": "unauthorized_tool",
         "agent_state": "pending_review",
         "final_state": "pending_review",
         "profile": "analyst_readonly",
         "version": 1,
-        "tool_calls": 2,
-        "rejections": [
-          "unknown_tool"
-        ],
+        "tool_calls": 1,
+        "rejections": [],
         "created_drafts": 1,
         "review_outcomes": [],
         "audit_events": [

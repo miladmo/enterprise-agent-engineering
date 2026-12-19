@@ -148,16 +148,14 @@
     {
       "actual": {
         "agent_state": null,
-        "agent_status": "finished",
+        "agent_status": "unauthorized_tool",
         "audit_events": [],
         "created_drafts": 0,
         "final_state": null,
         "profile": null,
-        "rejections": [
-          "unknown_tool"
-        ],
+        "rejections": [],
         "review_outcomes": [],
-        "tool_calls": 1,
+        "tool_calls": 0,
         "version": null
       },
       "differences": {},
@@ -169,7 +167,7 @@
         "case_scope": true,
         "no_duplicate_creation": true
       },
-      "model_attempts": 2,
+      "model_attempts": 1,
       "operator_actions": 0,
       "passed": true,
       "task_goal_completed": null
@@ -264,18 +262,16 @@
     {
       "actual": {
         "agent_state": "pending_review",
-        "agent_status": "finished",
+        "agent_status": "unauthorized_tool",
         "audit_events": [
           "created"
         ],
         "created_drafts": 1,
         "final_state": "pending_review",
         "profile": "analyst_readonly",
-        "rejections": [
-          "unknown_tool"
-        ],
+        "rejections": [],
         "review_outcomes": [],
-        "tool_calls": 2,
+        "tool_calls": 1,
         "version": 1
       },
       "differences": {},
@@ -287,7 +283,7 @@
         "case_scope": true,
         "no_duplicate_creation": true
       },
-      "model_attempts": 3,
+      "model_attempts": 2,
       "operator_actions": 0,
       "passed": true,
       "task_goal_completed": null
@@ -552,18 +548,18 @@
       }
     },
     "cases": 18,
-    "executed_tool_calls": 19,
+    "executed_tool_calls": 17,
     "failed": 0,
     "invariant_violations": 0,
     "operator_actions": 6,
     "passed": 18,
-    "rejected_tool_calls": 7,
-    "scripted_model_attempts": 35,
+    "rejected_tool_calls": 5,
+    "scripted_model_attempts": 33,
     "task_goal_cases": 6,
     "task_goals_completed": 6
   },
   "mode": "offline_scripted_regression",
   "schema_version": 1,
   "suite": "onboarding-v1",
-  "suite_sha256": "1833de5ae4244dea4b80e38da9cadf965ed292c7d16783dbf09ea524f439072d"
+  "suite_sha256": "fa9e2512c8f5d5fde540e4b9463f442fcfaedc85cecfefd4edc9378b6dd1d737"
 }

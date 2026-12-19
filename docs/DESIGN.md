@@ -49,7 +49,7 @@
 `LLMAgent` renders the step, the visible context and the documents into a
 prompt and expects `{"value": ..., "confidence": ...}`. Unparseable answers are
 counted (`parse_errors`) and replaced by a recorded guess. The
-`OpenAICompatibleBackend` works with any OpenAI-compatible chat completions
+`OpenAICompatibleBackend` uses the OpenAI-compatible Chat Completions
 endpoint and reads the API key from an environment variable (default
 `JCH_API_KEY`), never from files:
 
@@ -63,6 +63,23 @@ test suite uses a local mock only. The backend shares an attempt limit across
 all agent roles, rejects redirects, reports provider token usage and stops on
 transport/envelope errors rather than silently replacing them with guesses.
 See [LLM integration](LLM_INTEGRATION.md) for the contract and limits.
+
+The industrial support pilot uses `OpenAIResponsesBackend` through the same
+`chat(messages, tools)` contract. The adapter translates messages, function
+schemas and tool results to the Responses API, then normalizes validated
+output for the existing tool loop. Complete native output items are carried
+in private conversation metadata for stateless replay, preserving opaque
+encrypted reasoning, message phases and function-call identifiers.
+Requests use `store: false`; no server-side conversation chain is introduced.
+
+The host snapshots the active tool allowlist and rejects unauthorized batches
+before execution, in addition to duplicate-call and turn limits, case scope
+and draft authorization. `BudgetedBackend` measures the serialized request
+body and reconciles usage with the actual returned service tier. Responses
+requests explicitly select Standard processing; tier deviations stop the run.
+Commentary remains in native replay but is excluded from final answer text. Service plans
+remain in-memory `pending_review` drafts; the separate persisted IT review
+workflow is unchanged. See [industrial support pilot](LIVE_PILOT.md).
 
 ## Known simplifications
 
