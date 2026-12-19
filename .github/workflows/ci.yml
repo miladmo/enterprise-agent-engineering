@@ -50,9 +50,36 @@ jobs:
       - name: Build demo container
         run: docker build -t eae-demo .
       - name: Run loopback-only container smoke
+        shell: bash
+        timeout-minutes: 2
         run: |
+          set -euo pipefail
+          cleanup() {
+            status=$?
+            if (( status != 0 )); then
+              echo "Container smoke failed (exit $status); container logs:" >&2
+              docker logs eae-ci >&2 || true
+            fi
+            docker rm -f eae-ci >/dev/null 2>&1 || true
+            exit "$status"
+          }
+          trap cleanup EXIT
           docker run -d --name eae-ci -p 127.0.0.1:8080:8080 -e EAE_OPERATOR_TOKEN=ci-synthetic-operator-token-123456 eae-demo
-          trap 'docker rm -f eae-ci >/dev/null 2>&1 || true' EXIT
-          curl --retry 10 --retry-connrefused --retry-delay 1 --fail http://127.0.0.1:8080/healthz
-          curl --fail -H 'Authorization: Bearer ci-synthetic-operator-token-123456' http://127.0.0.1:8080/api/state
-          curl --fail -H 'Content-Type: application/json' -H 'Authorization: Bearer ci-synthetic-operator-token-123456' --data '{}' http://127.0.0.1:8080/api/run
+          # Retry only the read-only readiness probe, including transient resets.
+          deadline=$((SECONDS + 30))
+          while true; do
+            remaining=$((deadline - SECONDS))
+            if (( remaining <= 0 )); then
+              echo 'Container did not become ready within 30 seconds.' >&2
+              exit 1
+            fi
+            attempt_timeout=$((remaining < 3 ? remaining : 3))
+            if curl --fail --silent --show-error --connect-timeout "$attempt_timeout" --max-time "$attempt_timeout" --output /dev/null http://127.0.0.1:8080/healthz; then
+              break
+            fi
+            if (( SECONDS < deadline )); then
+              sleep 1
+            fi
+          done
+          curl --fail --connect-timeout 3 --max-time 10 -H 'Authorization: Bearer ci-synthetic-operator-token-123456' http://127.0.0.1:8080/api/state
+          curl --fail --connect-timeout 3 --max-time 10 -H 'Content-Type: application/json' -H 'Authorization: Bearer ci-synthetic-operator-token-123456' --data '{}' http://127.0.0.1:8080/api/run
