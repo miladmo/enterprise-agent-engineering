@@ -50,8 +50,9 @@ class OpenAICompatibleBackend:
     """Sequential HTTP backend; no automatic retries or provider redirects."""
 
     def __init__(self, base_url: str, model: str, api_key_env: str = "JCH_API_KEY",
-                 temperature: float = 0.0, max_tokens: int = 64, timeout: float = 60.0,
-                 max_calls: int = 20) -> None:
+                 temperature: float | None = 0.0, max_tokens: int = 64, timeout: float = 60.0,
+                 max_calls: int = 20, completion_token_field: str = "max_tokens",
+                 reasoning_effort: str | None = None) -> None:
         try:
             url = urllib.parse.urlsplit(base_url)
             # Accessing port validates malformed ports.
@@ -73,6 +74,10 @@ class OpenAICompatibleBackend:
         self.model = model
         self.api_key_env = api_key_env
         self.temperature = temperature
+        if completion_token_field not in ("max_tokens", "max_completion_tokens"):
+            raise BackendError("Unsupported completion token field.")
+        self.completion_token_field = completion_token_field
+        self.reasoning_effort = reasoning_effort
         self.max_tokens = max_tokens
         self.timeout = timeout
         self.max_calls = max_calls
@@ -102,8 +107,12 @@ class OpenAICompatibleBackend:
         key = os.environ.get(self.api_key_env)
         if not key:
             raise BackendError("Set the configured API key environment variable before running.")
-        payload = {"model": self.model, "temperature": self.temperature,
-                   "max_tokens": self.max_tokens, "messages": messages}
+        payload = {"model": self.model, self.completion_token_field: self.max_tokens,
+                   "messages": messages}
+        if self.temperature is not None:
+            payload["temperature"] = self.temperature
+        if self.reasoning_effort is not None:
+            payload["reasoning_effort"] = self.reasoning_effort
         if tools is not None:
             payload["tools"] = tools
         body = json.dumps(payload).encode()

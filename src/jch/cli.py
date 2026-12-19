@@ -82,8 +82,40 @@ def main(argv: list[str] | None = None) -> int:
     ps.add_argument("--suite", default="evals/onboarding_v1.json")
     ps.add_argument("--host", choices=("127.0.0.1", "0.0.0.0"), default="127.0.0.1")
     ps.add_argument("--port", type=int, default=8080)
+    pp = sub.add_parser("support-pilot", help="synthetic industrial support pilot; offline by default")
+    mode = pp.add_mutually_exclusive_group()
+    mode.add_argument("--plan", action="store_true", help="estimate bounded pilot, no model calls")
+    mode.add_argument("--live", action="store_true", help="explicitly request external model calls")
+    pp.add_argument("--authorize-live", action="store_true", help="affirm the selected paid pilot")
+    pp.add_argument("--budget-usd", help="explicitly approved local spending envelope (maximum 5 USD)")
+    pp.add_argument("--cases", type=int, default=5, choices=range(1, 6))
+    pp.add_argument("--repeats", type=int, default=2, choices=(1, 2))
     args = ap.parse_args(argv)
 
+    if args.cmd == "support-pilot":
+        from .pilot_budget import MODEL, PRICE_DATE, MAX_INPUT_ESTIMATE, MAX_COMPLETION, MAX_TURNS, planned_cost, validate_budget
+        from .support_pilot import offline_pilot, live_pilot
+
+        try:
+            if args.plan:
+                result = {"mode": "plan_no_calls", "model": MODEL, "price_date": PRICE_DATE,
+                          "cases": args.cases, "repeats": args.repeats,
+                          "max_calls": args.cases * args.repeats * MAX_TURNS,
+                          "input_estimate_per_call": MAX_INPUT_ESTIMATE, "max_completion_tokens": MAX_COMPLETION,
+                          "planning_reserve_usd_including_margin": str(planned_cost(args.cases, args.repeats))}
+            elif args.live:
+                if not args.authorize_live or args.budget_usd is None:
+                    raise ValueError("Live pilot requires --authorize-live and an explicitly approved --budget-usd.")
+                result = live_pilot(args.cases, args.repeats, validate_budget(args.budget_usd))
+            else:
+                result = offline_pilot()
+            print(json.dumps(result, indent=2))
+            if args.plan:
+                return 0
+            return 0 if all(case["passed"] for case in result["cases"]) and not result.get("stopped") else 1
+        except ValueError as error:
+            print(f"Pilot stopped: {error}", file=sys.stderr)
+            return 2
     if args.cmd == "serve":
         import os
         import sqlite3
